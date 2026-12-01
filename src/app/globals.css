@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  --mist: #f3f7f5;
+  --ink: #182320;
+  --ink-soft: #5b6964;
+  --jade: #1d6d5c;
+  --jade-deep: #123f36;
+  --lantern: #ca8a2c;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% -10%, #d8e9e2 0%, transparent 55%),
+    radial-gradient(ellipse 60% 40% at 100% 0%, #dbe9ee 0%, transparent 50%),
+    var(--mist);
+  color: var(--ink);
+}
