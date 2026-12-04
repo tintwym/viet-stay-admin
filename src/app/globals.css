@@ -1,20 +1,167 @@
 @import "tailwindcss";
 
 :root {
+  /* Ha Long ops — match guest brand */
   --mist: #f3f7f5;
+  --mist-deep: #e7efeb;
   --ink: #182320;
   --ink-soft: #5b6964;
   --jade: #1d6d5c;
   --jade-deep: #123f36;
+  --lagoon: #2f7f90;
   --lantern: #ca8a2c;
+  --panel: #ffffff;
+  --line: color-mix(in oklab, var(--ink-soft) 16%, transparent);
+  --rail: #145246;
+  --focus: color-mix(in oklab, var(--jade) 22%, transparent);
+  --shadow-panel: 0 18px 44px -30px rgba(18, 63, 54, 0.35);
+  --radius: 1rem;
+
+  --status-new-bg: color-mix(in oklab, var(--lantern) 18%, white);
+  --status-new-fg: #8a5a12;
+  --status-replied-bg: color-mix(in oklab, var(--lagoon) 16%, white);
+  --status-replied-fg: #1a5563;
+  --status-confirmed-bg: color-mix(in oklab, var(--jade) 16%, white);
+  --status-confirmed-fg: var(--jade-deep);
+  --status-closed-bg: var(--mist-deep);
+  --status-closed-fg: var(--ink-soft);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse 80% 50% at 10% -10%, #d8e9e2 0%, transparent 55%),
-    radial-gradient(ellipse 60% 40% at 100% 0%, #dbe9ee 0%, transparent 50%),
-    var(--mist);
   color: var(--ink);
+  background:
+    radial-gradient(ellipse 90% 55% at 0% -10%, color-mix(in oklab, var(--jade) 14%, transparent), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, color-mix(in oklab, var(--lantern) 10%, transparent), transparent 50%),
+    var(--mist);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--jade) 28%, white);
+}
+
+/* Shared surfaces */
+.admin-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 0.15rem);
+  box-shadow: var(--shadow-panel);
+}
+
+.admin-panel-head {
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 1.25rem;
+}
+
+.admin-input {
+  height: 2.5rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--mist) 70%, white);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-input:focus {
+  border-color: color-mix(in oklab, var(--jade) 45%, transparent);
+  background: white;
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.admin-btn {
+  display: inline-flex;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-btn-primary {
+  border-color: transparent;
+  background: var(--jade);
+  color: white;
+}
+
+.admin-btn-primary:hover {
+  background: var(--jade-deep);
+}
+
+.admin-btn-primary:disabled {
+  opacity: 0.55;
+}
+
+.admin-btn-ghost {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+.admin-btn-ghost:hover {
+  background: var(--mist-deep);
+}
+
+.admin-meta {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+@keyframes admin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.admin-rise {
+  animation: admin-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-rise-delay {
+  animation: admin-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.admin-rise-delay-2 {
+  animation: admin-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+@keyframes admin-nav-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.admin-nav-active {
+  animation: admin-nav-in 0.25s ease-out both;
 }

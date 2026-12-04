@@ -1,53 +1,48 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { BellOff, Loader2, Search } from "lucide-react";
+import { DashboardShell, type DashboardSection } from "@/components/dashboard-shell";
+import { GuestsPanel } from "@/components/guests-panel";
+import { InquiryDrawer } from "@/components/inquiry-drawer";
+import { InquiryTable } from "@/components/inquiry-table";
+import { KpiGrid } from "@/components/kpi-grid";
+import { LoginScreen } from "@/components/login-screen";
+import { OpsPanel } from "@/components/ops-panel";
+import { PlansTable, type TripPlanRow } from "@/components/plans-table";
+import { statusOf } from "@/lib/format";
 import {
-  BOOKING_STATUSES,
+  ApiError,
   adminLogin,
+  deleteBooking,
   fetchAdminBookings,
+  fetchAdminGuests,
   fetchAdminHealth,
+  fetchAdminRedemptions,
   fetchAdminTripPlans,
+  fetchAdminUsers,
   fetchBookingTargets,
+  fetchCalendarBlocks,
+  fetchHomestays,
   fetchNotifyChannels,
+  fetchTours,
   getAdminToken,
   setAdminToken,
   subscribeAdminToken,
   updateBookingStatus,
   type AdminBooking,
+  type AdminUser,
   type BookingStatus,
+  type CalendarBlock,
+  type GuestProfile,
+  type Homestay,
+  type Redemption,
+  type Tour,
 } from "@/lib/api";
 
 type Health = Awaited<ReturnType<typeof fetchAdminHealth>>;
 type Channels = Awaited<ReturnType<typeof fetchNotifyChannels>>;
 type Filter = BookingStatus | "all";
-
-const STATUS_STYLE: Record<BookingStatus, string> = {
-  new: "bg-amber-100 text-amber-900",
-  replied: "bg-sky-100 text-sky-900",
-  confirmed: "bg-emerald-100 text-emerald-900",
-  closed: "bg-zinc-200 text-zinc-700",
-};
-
-function statusOf(booking: AdminBooking): BookingStatus {
-  return booking.status ?? "new";
-}
-
-function nightsBetween(start: string, end: string) {
-  const ms = Date.parse(`${end}T00:00:00`) - Date.parse(`${start}T00:00:00`);
-  return Number.isFinite(ms) ? Math.max(0, Math.round(ms / 86_400_000)) : 0;
-}
-
-function formatWhen(iso: string) {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? iso
-    : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-}
-
-function whatsappHref(phone: string) {
-  const digits = phone.replace(/[^\d]/g, "");
-  return digits.length >= 8 ? `https://wa.me/${digits}` : null;
-}
 
 export default function AdminHomePage() {
   const token = useSyncExternalStore(subscribeAdminToken, getAdminToken, () => null);
@@ -58,11 +53,41 @@ export default function AdminHomePage() {
   const [channels, setChannels] = useState<Channels | null>(null);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
-  const [plans, setPlans] = useState<unknown[]>([]);
+  const [plans, setPlans] = useState<TripPlanRow[]>([]);
+  const [guests, setGuests] = useState<GuestProfile[]>([]);
+  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
+  const [blocks, setBlocks] = useState<CalendarBlock[]>([]);
+  const [tours, setTours] = useState<Tour[]>([]);
+  const [stays, setStays] = useState<Homestay[]>([]);
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [section, setSection] = useState<DashboardSection>("overview");
   const [filter, setFilter] = useState<Filter>("new");
   const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  function resetSession() {
+    setBookings([]);
+    setPlans([]);
+    setHealth(null);
+    setChannels(null);
+    setGuests([]);
+    setRedemptions([]);
+    setBlocks([]);
+    setTours([]);
+    setStays([]);
+    setAdmins([]);
+    setLabels({});
+    setSelectedId(null);
+    setError(null);
+    setLoading(false);
+    setSection("overview");
+    setFilter("new");
+    setQuery("");
+  }
 
   if (token !== loadedFor) {
     setLoadedFor(token);
@@ -73,42 +98,119 @@ export default function AdminHomePage() {
   }
 
   useEffect(() => {
+    if (token) return;
+    // Clear dashboard data after logout/401 — do not touch login loading state.
+    setBookings([]);
+    setPlans([]);
+    setHealth(null);
+    setChannels(null);
+    setGuests([]);
+    setRedemptions([]);
+    setBlocks([]);
+    setTours([]);
+    setStays([]);
+    setAdmins([]);
+    setLabels({});
+    setSelectedId(null);
+    setSection("overview");
+    setFilter("new");
+    setQuery("");
+  }, [token]);
+
+  useEffect(() => {
     if (!token) return;
     let active = true;
+    setLoading(true);
 
-    Promise.all([
-      fetchAdminHealth(),
-      fetchAdminBookings(),
-      fetchAdminTripPlans(),
-      fetchNotifyChannels(),
-      fetchBookingTargets(),
-    ])
-      .then(([nextHealth, nextBookings, nextPlans, nextChannels, targets]) => {
-        if (!active) return;
-        setHealth(nextHealth);
-        setBookings(nextBookings);
-        setPlans(nextPlans);
-        setChannels(nextChannels);
-        setLabels(Object.fromEntries(targets.map((t) => [t.value, t.label.en])));
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load admin data");
-        if (String(err).includes("401") || String(err).includes("Unauthorized")) {
-          setAdminToken(null);
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+    const load = async () => {
+      const results = await Promise.allSettled([
+        fetchAdminHealth(),
+        fetchAdminBookings(),
+        fetchAdminTripPlans(),
+        fetchNotifyChannels(),
+        fetchBookingTargets(),
+        fetchAdminGuests(),
+        fetchAdminRedemptions(),
+        fetchCalendarBlocks(),
+        fetchTours(),
+        fetchHomestays(),
+        fetchAdminUsers(),
+      ]);
+      if (!active) return;
+
+      const value = <T,>(index: number, fallback: T): T => {
+        const result = results[index];
+        return result.status === "fulfilled" ? (result.value as T) : fallback;
+      };
+
+      const failures = results.flatMap((result, index) => {
+        if (result.status !== "rejected") return [];
+        const reason = result.reason;
+        const message =
+          reason instanceof Error ? reason.message : `Request ${index} failed`;
+        return [{ message, reason }];
       });
+
+      const unauthorized = failures.some(({ message, reason }) => {
+        return (
+          (reason instanceof ApiError && reason.status === 401) ||
+          /401|unauthorized/i.test(message)
+        );
+      });
+
+      if (unauthorized) {
+        setError(failures[0]?.message ?? "Unauthorized");
+        setAdminToken(null);
+        return;
+      }
+
+      setHealth(value(0, null));
+      setBookings(value(1, []));
+      setPlans(value(2, []) as TripPlanRow[]);
+      setChannels(value(3, null));
+      setLabels(
+        Object.fromEntries(
+          value(4, [] as Awaited<ReturnType<typeof fetchBookingTargets>>).map((t) => [
+            t.value,
+            t.label.en,
+          ]),
+        ),
+      );
+      setGuests(value(5, []));
+      setRedemptions(value(6, []));
+      setBlocks(value(7, []));
+      setTours(value(8, []));
+      setStays(value(9, []));
+      setAdmins(value(10, []));
+
+      if (failures.length > 0) {
+        setError(
+          failures.length === 1
+            ? failures[0].message
+            : `${failures[0].message} (+${failures.length - 1} more)`,
+        );
+      } else {
+        setError(null);
+      }
+    };
+
+    void load().finally(() => {
+      if (active) setLoading(false);
+    });
 
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, tick]);
 
   const counts = useMemo(() => {
-    const result: Record<Filter, number> = { all: bookings.length, new: 0, replied: 0, confirmed: 0, closed: 0 };
+    const result: Record<Filter, number> = {
+      all: bookings.length,
+      new: 0,
+      replied: 0,
+      confirmed: 0,
+      closed: 0,
+    };
     bookings.forEach((item) => {
       result[statusOf(item)] += 1;
     });
@@ -127,6 +229,8 @@ export default function AdminHomePage() {
     });
   }, [bookings, filter, query]);
 
+  const selected = bookings.find((item) => item.id === selectedId) ?? null;
+
   async function onLogin(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -135,6 +239,7 @@ export default function AdminHomePage() {
       const result = await adminLogin(password);
       setPassword("");
       setAdminToken(result.token);
+      // Dashboard fetch effect owns loading once token is set.
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
       setLoading(false);
@@ -143,11 +248,7 @@ export default function AdminHomePage() {
 
   function onLogout() {
     setAdminToken(null);
-    setBookings([]);
-    setPlans([]);
-    setHealth(null);
-    setChannels(null);
-    setLoading(false);
+    resetSession();
   }
 
   async function onStatusChange(id: string, status: BookingStatus) {
@@ -163,280 +264,290 @@ export default function AdminHomePage() {
     }
   }
 
+  async function onDeleteBooking(id: string) {
+    setDeletingId(id);
+    setError(null);
+    try {
+      await deleteBooking(id);
+      setBookings((prev) => prev.filter((item) => item.id !== id));
+      setSelectedId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete inquiry");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  function openInquiries(nextFilter: Filter = "new") {
+    setFilter(nextFilter);
+    setSection("inquiries");
+  }
+
   if (!token) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-16">
-        <p className="font-[family-name:var(--font-display),serif] text-4xl text-[var(--jade-deep)]">
-          An Việt
-        </p>
-        <h1 className="mt-1 text-lg font-medium text-[var(--ink)]">Admin</h1>
-        <p className="mt-2 text-sm text-[var(--ink-soft)]">
-          Sign in to manage inquiries and trip plans.
-        </p>
-        <form
-          onSubmit={onLogin}
-          className="mt-8 space-y-4 rounded-3xl border border-black/10 bg-white/88 p-6 shadow-sm backdrop-blur"
-        >
-          <label className="block text-sm font-medium">
-            Admin password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[var(--ink-soft)]/18 bg-white/92 px-3 text-[var(--ink)] shadow-sm outline-none transition-[border-color,box-shadow] focus:border-[var(--jade)]/45 focus:ring-4 focus:ring-[color:color-mix(in_oklab,var(--jade)_18%,transparent)]"
-              required
-            />
-          </label>
-          {error ? <p className="text-sm text-red-700">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={loading}
-            className="h-11 w-full rounded-full bg-[var(--jade)] text-sm font-medium text-white shadow-sm transition hover:bg-[var(--jade-deep)] disabled:opacity-60"
-          >
-            {loading ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </main>
+      <LoginScreen
+        password={password}
+        error={error}
+        loading={loading}
+        onPasswordChange={setPassword}
+        onSubmit={onLogin}
+      />
     );
   }
 
+  const kpiItems = [
+    {
+      id: "new",
+      label: "New",
+      value: counts.new,
+      hint: "Waiting for reply",
+      active: section === "inquiries" && filter === "new",
+      onClick: () => openInquiries("new"),
+    },
+    {
+      id: "confirmed",
+      label: "Confirmed",
+      value: counts.confirmed,
+      hint: "Dates blocked",
+      active: section === "inquiries" && filter === "confirmed",
+      onClick: () => openInquiries("confirmed"),
+    },
+    {
+      id: "all",
+      label: "All inquiries",
+      value: counts.all,
+      hint: "Full queue",
+      active: section === "inquiries" && filter === "all",
+      onClick: () => openInquiries("all"),
+    },
+    {
+      id: "plans",
+      label: "Trip plans",
+      value: plans.length,
+      hint: "AI requests",
+      active: section === "plans",
+      onClick: () => setSection("plans"),
+    },
+  ];
+
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 py-10 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-[family-name:var(--font-display),serif] text-3xl text-[var(--jade-deep)]">
-            An Việt
+    <>
+      <DashboardShell
+        section={section}
+        onSectionChange={setSection}
+        onRefresh={() => {
+          setLoading(true);
+          setTick((n) => n + 1);
+        }}
+        onLogout={onLogout}
+        refreshing={loading}
+        system={{
+          gemini: !!health?.aiConfigured,
+          database: !!health?.database,
+          telegram: !!channels?.telegram,
+          email: !!channels?.email,
+        }}
+      >
+        {error ? (
+          <p
+            role="alert"
+            className="admin-rise mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {error}
           </p>
-          <h1 className="mt-0.5 text-sm font-medium text-[var(--ink-soft)]">
-            Admin · inquiries & trip plans
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm"
-        >
-          Sign out
-        </button>
-      </header>
+        ) : null}
 
-      {error ? (
-        <p role="alert" className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      ) : null}
-
-      {loading ? (
-        <p className="mt-10 text-sm text-[var(--ink-soft)]">Loading…</p>
-      ) : (
-        <>
-          <section className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              ["New inquiries", counts.new],
-              ["Confirmed", counts.confirmed],
-              ["All inquiries", counts.all],
-              ["Trip plans", plans.length],
-            ].map(([label, value]) => (
-              <div
-                key={String(label)}
-                className="rounded-2xl border border-black/10 bg-white/80 p-4"
-              >
-                <p className="text-xs tracking-wide text-[var(--ink-soft)] uppercase">
-                  {label}
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-[var(--jade-deep)]">
-                  {value}
-                </p>
-              </div>
-            ))}
-          </section>
-
-          <p className="mt-3 text-xs text-[var(--ink-soft)]">
-            Gemini: {health?.aiConfigured ? "on" : "sample fallback"} · Database:{" "}
-            {health?.database ? "on" : "memory"} · Telegram alerts:{" "}
-            {channels?.telegram ? "on" : "off"} · Email alerts:{" "}
-            {channels?.email ? "on" : "off"}
+        {channels && !channels.telegram && !channels.email ? (
+          <p className="admin-rise mb-4 flex items-start gap-2 rounded-xl border border-[color-mix(in_oklab,var(--lantern)_35%,transparent)] bg-[var(--status-new-bg)] px-4 py-3 text-xs text-[var(--status-new-fg)]">
+            <BellOff className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Alert channels are off. New inquiries only appear here until Telegram or email env vars
+            are configured.
           </p>
-          {channels && !channels.telegram && !channels.email ? (
-            <p className="mt-2 rounded-xl bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-              New inquiries only show here. Add TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID or
-              RESEND_API_KEY + NOTIFY_EMAIL_FROM + NOTIFY_EMAIL_TO to backend .env to get alerts.
-            </p>
-          ) : null}
+        ) : null}
 
-          <section className="mt-10">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-xl font-semibold text-[var(--jade-deep)]">
-                Inquiries
-              </h2>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search name, email, stay…"
-                aria-label="Search inquiries"
-                className="h-10 w-full rounded-full border border-black/10 bg-white px-4 text-sm outline-none focus:border-[var(--jade)]/45 sm:w-64"
-              />
-            </div>
+        {loading ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-[var(--ink-soft)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/mark.png" alt="" width={48} height={48} className="opacity-80" />
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Loading console…
+            </span>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {(section === "overview" || section === "inquiries") && <KpiGrid items={kpiItems} />}
 
-            <div role="tablist" aria-label="Filter by status" className="mt-4 flex flex-wrap gap-2">
-              {(["new", "replied", "confirmed", "closed", "all"] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === key}
-                  onClick={() => setFilter(key)}
-                  className={`h-9 rounded-full border px-4 text-sm capitalize transition ${
-                    filter === key
-                      ? "border-[var(--jade)] bg-[var(--jade)] text-white"
-                      : "border-black/10 bg-white text-[var(--ink)] hover:border-[var(--jade)]/40"
-                  }`}
-                >
-                  {key} <span className="opacity-70">({counts[key]})</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {visible.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-4 py-8 text-center text-sm text-[var(--ink-soft)]">
-                  No inquiries here.
-                </p>
-              ) : (
-                visible.map((item) => {
-                  const status = statusOf(item);
-                  const nights = nightsBetween(item.checkIn, item.checkOut);
-                  const wa = item.phone ? whatsappHref(item.phone) : null;
-                  return (
-                    <article
-                      key={item.id}
-                      className="rounded-2xl border border-black/10 bg-white/85 p-4 text-sm shadow-sm"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-2 font-medium">
-                            <span>{item.name}</span>
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[status]}`}>
-                              {status}
-                            </span>
-                          </p>
-                          <p className="mt-0.5 text-xs text-[var(--ink-soft)]">
-                            {formatWhen(item.createdAt)} · {item.id}
-                          </p>
-                        </div>
-                        <label className="flex items-center gap-2 text-xs text-[var(--ink-soft)]">
-                          Status
-                          <select
-                            value={status}
-                            disabled={savingId === item.id}
-                            onChange={(e) => onStatusChange(item.id, e.target.value as BookingStatus)}
-                            className="h-9 rounded-full border border-black/10 bg-white px-3 text-sm text-[var(--ink)] capitalize disabled:opacity-60"
-                          >
-                            {BOOKING_STATUSES.map((value) => (
-                              <option key={value} value={value}>
-                                {value}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-
-                      <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-                        <div className="flex gap-2">
-                          <dt className="w-16 shrink-0 text-[var(--ink-soft)]">For</dt>
-                          <dd className="min-w-0">
-                            {item.selection ? labels[item.selection] ?? item.selection : item.interest}
-                          </dd>
-                        </div>
-                        <div className="flex gap-2">
-                          <dt className="w-16 shrink-0 text-[var(--ink-soft)]">Dates</dt>
-                          <dd>
-                            {item.checkIn} → {item.checkOut} · {nights} night{nights === 1 ? "" : "s"}
-                          </dd>
-                        </div>
-                        <div className="flex gap-2">
-                          <dt className="w-16 shrink-0 text-[var(--ink-soft)]">Guests</dt>
-                          <dd>{item.guests}</dd>
-                        </div>
-                        <div className="flex gap-2">
-                          <dt className="w-16 shrink-0 text-[var(--ink-soft)]">Contact</dt>
-                          <dd className="min-w-0 break-all">
-                            {item.email}
-                            {item.phone ? ` · ${item.phone}` : ""}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {item.message ? (
-                        <p className="mt-3 rounded-xl bg-[var(--mist)] px-3 py-2 whitespace-pre-wrap text-[var(--ink)]">
-                          {item.message}
+            {section === "overview" ? (
+              <div className="space-y-5">
+                {counts.new > 0 ? (
+                  <section className="admin-rise-delay overflow-hidden rounded-[1.15rem] border border-[color-mix(in_oklab,var(--lantern)_40%,transparent)] bg-[color-mix(in_oklab,var(--lantern)_8%,white)] px-5 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="admin-meta text-[var(--status-new-fg)]">Needs attention</p>
+                        <p className="mt-1 font-[family-name:var(--font-display),serif] text-2xl text-[var(--jade-deep)]">
+                          {counts.new} new inquir{counts.new === 1 ? "y" : "ies"}
                         </p>
-                      ) : null}
-
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <a
-                          href={`mailto:${item.email}?subject=${encodeURIComponent("Your An Việt inquiry")}`}
-                          className="inline-flex h-8 items-center rounded-full bg-[var(--jade)] px-3 text-xs font-medium text-white hover:bg-[var(--jade-deep)]"
-                        >
-                          Reply by email
-                        </a>
-                        {wa ? (
-                          <a
-                            href={wa}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex h-8 items-center rounded-full border border-black/10 bg-white px-3 text-xs font-medium"
-                          >
-                            WhatsApp
-                          </a>
-                        ) : null}
+                        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                          Reply or confirm to keep the stay calendar accurate.
+                        </p>
                       </div>
-                    </article>
-                  );
-                })
-              )}
-            </div>
-          </section>
+                      <button
+                        type="button"
+                        onClick={() => openInquiries("new")}
+                        className="admin-btn admin-btn-primary"
+                      >
+                        Review queue
+                      </button>
+                    </div>
+                  </section>
+                ) : null}
 
-          <section className="mt-10 pb-16">
-            <h2 className="text-xl font-semibold text-[var(--jade-deep)]">
-              AI trip plans
-            </h2>
-            <div className="mt-3 space-y-3">
-              {plans.length === 0 ? (
-                <p className="text-sm text-[var(--ink-soft)]">No trip plans yet.</p>
-              ) : (
-                plans.map((item, index) => {
-                  const row = item as {
-                    id?: string;
-                    source?: string;
-                    estimatedUsd?: number;
-                    createdAt?: string;
-                    summary?: { en?: string };
-                    days?: unknown[];
-                  };
-                  return (
-                    <article
-                      key={String(row.id ?? index)}
-                      className="rounded-2xl border border-black/10 bg-white/80 p-4 text-sm"
+                <section className="admin-rise-delay-2 space-y-3">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+                        Latest inquiries
+                      </h2>
+                      <p className="text-sm text-[var(--ink-soft)]">
+                        Open a row for status, contact, and loyalty detail
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openInquiries("all")}
+                      className="text-sm font-semibold text-[var(--jade)] hover:text-[var(--jade-deep)]"
                     >
-                      <p className="font-medium">
-                        {row.summary?.en ?? row.id ?? `Plan ${index + 1}`}
-                      </p>
-                      <p className="mt-1 text-[var(--ink-soft)]">
-                        {row.source ?? "—"} · {row.days?.length ?? 0} days · est $
-                        {row.estimatedUsd ?? "—"}
-                        {row.createdAt ? ` · ${formatWhen(row.createdAt)}` : ""}
-                      </p>
-                    </article>
-                  );
-                })
-              )}
-            </div>
-          </section>
-        </>
-      )}
-    </main>
+                      View all →
+                    </button>
+                  </div>
+                  <InquiryTable
+                    rows={bookings.slice(0, 8)}
+                    labels={labels}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                  />
+                </section>
+              </div>
+            ) : null}
+
+            {section === "inquiries" ? (
+              <section className="admin-rise space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["new", "replied", "confirmed", "closed", "all"] as const).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setFilter(key)}
+                        className={`h-8 rounded-lg px-3 text-xs capitalize transition ${
+                          filter === key
+                            ? "bg-[var(--jade)] text-white"
+                            : "bg-white/70 text-[var(--ink-soft)] hover:bg-white hover:text-[var(--ink)]"
+                        }`}
+                      >
+                        {key}
+                        <span className="ml-1 tabular-nums opacity-70">({counts[key]})</span>
+                      </button>
+                    ))}
+                  </div>
+                  <label className="relative">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Search guests, email, stay…"
+                      aria-label="Search inquiries"
+                      className="admin-input h-9 w-56 pl-9 sm:w-64"
+                    />
+                  </label>
+                </div>
+                <InquiryTable
+                  rows={visible}
+                  labels={labels}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                />
+              </section>
+            ) : null}
+
+            {section === "plans" ? (
+              <section className="admin-rise space-y-3">
+                <div>
+                  <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+                    AI trip plans
+                  </h2>
+                  <p className="text-sm text-[var(--ink-soft)]">
+                    Plans generated from the public AI planner
+                  </p>
+                </div>
+                <KpiGrid
+                  items={[
+                    {
+                      id: "plans-total",
+                      label: "Total plans",
+                      value: plans.length,
+                      hint: "All time in store",
+                    },
+                    {
+                      id: "plans-gemini",
+                      label: "Gemini",
+                      value: plans.filter((p) => p.source === "gemini").length,
+                      hint: "Live model",
+                    },
+                    {
+                      id: "plans-sample",
+                      label: "Sample",
+                      value: plans.filter((p) => p.source === "sample").length,
+                      hint: "Fallback drafts",
+                    },
+                    {
+                      id: "back-inquiries",
+                      label: "New inquiries",
+                      value: counts.new,
+                      hint: "Needs attention",
+                      onClick: () => openInquiries("new"),
+                    },
+                  ]}
+                />
+                <PlansTable rows={plans} />
+              </section>
+            ) : null}
+
+            {section === "guests" ? (
+              <GuestsPanel
+                guests={guests}
+                redemptions={redemptions}
+                onChanged={() => setTick((n) => n + 1)}
+              />
+            ) : null}
+
+            {section === "ops" ? (
+              <OpsPanel
+                blocks={blocks}
+                tours={tours}
+                stays={stays}
+                admins={admins}
+                onChanged={() => setTick((n) => n + 1)}
+              />
+            ) : null}
+          </div>
+        )}
+      </DashboardShell>
+
+      <InquiryDrawer
+        inquiry={selected}
+        labels={labels}
+        saving={savingId === selected?.id}
+        deleting={deletingId === selected?.id}
+        onClose={() => setSelectedId(null)}
+        onStatusChange={onStatusChange}
+        onDelete={onDeleteBooking}
+      />
+    </>
   );
 }

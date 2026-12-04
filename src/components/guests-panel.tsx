@@ -1,0 +1,186 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { adjustGuestPoints, type GuestProfile, type Redemption, updateRedemption } from "@/lib/api";
+
+export function GuestsPanel({
+  guests,
+  redemptions,
+  onChanged,
+}: {
+  guests: GuestProfile[];
+  redemptions: Redemption[];
+  onChanged: () => void;
+}) {
+  const [deltaById, setDeltaById] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onAdjust(event: FormEvent, id: string) {
+    event.preventDefault();
+    const delta = Number(deltaById[id] ?? "0");
+    if (!delta) return;
+    setBusy(id);
+    setError(null);
+    try {
+      await adjustGuestPoints(id, delta, "Admin dashboard adjustment");
+      setDeltaById((prev) => ({ ...prev, [id]: "" }));
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Adjust failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onRedeem(id: string, status: "approved" | "rejected") {
+    setBusy(id);
+    setError(null);
+    try {
+      await updateRedemption(id, status);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="admin-rise space-y-6">
+      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+
+      <section className="admin-panel overflow-hidden">
+        <div className="admin-panel-head">
+          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+            Guests
+          </h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            An Points balances and manual adjustments
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-left text-sm">
+            <thead className="bg-[var(--mist)]/80 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
+              <tr>
+                <th className="px-4 py-3 font-medium">Guest</th>
+                <th className="px-4 py-3 font-medium">Points</th>
+                <th className="px-4 py-3 font-medium">Adjust</th>
+              </tr>
+            </thead>
+            <tbody>
+              {guests.map((guest) => (
+                <tr key={guest.id} className="border-t border-[var(--line)]">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-[var(--ink)]">{guest.name}</p>
+                    <p className="text-xs text-[var(--ink-soft)]">{guest.email}</p>
+                  </td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-display),serif] text-lg tabular-nums text-[var(--jade-deep)]">
+                    {guest.pointsBalance}
+                  </td>
+                  <td className="px-4 py-3">
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(event) => void onAdjust(event, guest.id)}
+                    >
+                      <input
+                        type="number"
+                        className="admin-input w-24"
+                        placeholder="+/-"
+                        value={deltaById[guest.id] ?? ""}
+                        onChange={(event) =>
+                          setDeltaById((prev) => ({ ...prev, [guest.id]: event.target.value }))
+                        }
+                      />
+                      <button
+                        type="submit"
+                        disabled={busy === guest.id}
+                        className="admin-btn admin-btn-primary h-9 px-3 text-xs"
+                      >
+                        Save
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+              {guests.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-4 py-10 text-center text-[var(--ink-soft)]">
+                    No guest accounts yet
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="admin-panel overflow-hidden">
+        <div className="admin-panel-head">
+          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+            Redemptions
+          </h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">Approve or reject point discounts</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-left text-sm">
+            <thead className="bg-[var(--mist)]/80 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
+              <tr>
+                <th className="px-4 py-3 font-medium">Request</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {redemptions.map((item) => (
+                <tr key={item.id} className="border-t border-[var(--line)]">
+                  <td className="px-4 py-3">
+                    <p className="font-medium">
+                      {item.points} pts · ~${item.discountUsd ?? "?"}
+                    </p>
+                    <p className="text-xs text-[var(--ink-soft)]">
+                      {item.userId}
+                      {item.note ? ` · ${item.note}` : ""}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3 capitalize">{item.status}</td>
+                  <td className="px-4 py-3">
+                    {item.status === "pending" ? (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={busy === item.id}
+                          onClick={() => void onRedeem(item.id, "approved")}
+                          className="admin-btn admin-btn-primary h-8 px-3 text-xs"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy === item.id}
+                          onClick={() => void onRedeem(item.id, "rejected")}
+                          className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-[var(--ink-soft)]">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {redemptions.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-4 py-10 text-center text-[var(--ink-soft)]">
+                    No redemptions
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

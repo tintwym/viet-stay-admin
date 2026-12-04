@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
+import { BrandSplash } from "@/components/brand-splash";
 import "./globals.css";
 
 const display = Fraunces({
@@ -19,6 +20,13 @@ export const metadata: Metadata = {
     template: "%s · An Việt Admin",
   },
   description: "Host console for An Việt inquiries and trip plans",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/brand/app-icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180" }],
+  },
   robots: {
     index: false,
     follow: false,
@@ -32,6 +40,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${body.variable} h-full`}>
       <body className="min-h-full font-[family-name:var(--font-body),system-ui,sans-serif]">
+        <BrandSplash />
         {children}
       </body>
     </html>
