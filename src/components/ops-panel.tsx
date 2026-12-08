@@ -2,38 +2,145 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { CatalogEditor } from "@/components/catalog-editor";
+import { PackageEditor } from "@/components/package-editor";
 import {
   createAdminUser,
   createCalendarBlock,
   deleteCalendarBlock,
   deleteHomestay,
+  deletePackage,
   deleteTour,
+  homestaySlugsFromSelection,
+  staySlugFromSelection,
   updateCalendarBlock,
+  type AdminBooking,
   type AdminUser,
   type CalendarBlock,
   type Homestay,
   type Tour,
+  type TravelPackage,
 } from "@/lib/api";
+import { WEEKDAY_LABELS, buildMonthGrid, dayInNightRange } from "@/lib/calendar";
+import { statusOf } from "@/lib/format";
+import { adminCopy } from "@/lib/ui-copy";
 
 type CatalogDraft =
   | { kind: "tour"; item: Tour | null }
   | { kind: "homestay"; item: Homestay | null }
+  | { kind: "package"; item: TravelPackage | null }
   | null;
+
+type StayCalendarFilter = "all" | string;
 
 export function OpsPanel({
   blocks,
+  bookings,
   tours,
   stays,
+  packages,
   admins,
+  readOnly = false,
   onChanged,
 }: {
   blocks: CalendarBlock[];
+  bookings: AdminBooking[];
   tours: Tour[];
   stays: Homestay[];
+  packages: TravelPackage[];
   admins: AdminUser[];
+  readOnly?: boolean;
   onChanged: () => void;
 }) {
   const stayOptions = useMemo(() => stays.map((stay) => stay.slug), [stays]);
+  const now = new Date();
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth());
+  const [stayCalendarFilter, setStayCalendarFilter] = useState<StayCalendarFilter>("all");
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+
+  const confirmedStays = useMemo(
+    () =>
+      bookings.filter(
+        (item) =>
+          statusOf(item) === "confirmed" &&
+          homestaySlugsFromSelection(item.selection, packages).length > 0,
+      ),
+    [bookings, packages],
+  );
+
+  const monthDays = useMemo(
+    () => buildMonthGrid(viewYear, viewMonth),
+    [viewYear, viewMonth],
+  );
+
+  const monthLabel = useMemo(
+    () =>
+      new Date(viewYear, viewMonth, 1).toLocaleString("en-GB", {
+        month: "long",
+        year: "numeric",
+      }),
+    [viewYear, viewMonth],
+  );
+
+  const calendarEventsByDay = useMemo(() => {
+    const slugFilter =
+      stayCalendarFilter === "all" ? null : stayCalendarFilter;
+    const map = new Map<
+      string,
+      { blocks: CalendarBlock[]; bookings: AdminBooking[] }
+    >();
+
+    function ensure(iso: string) {
+      let bucket = map.get(iso);
+      if (!bucket) {
+        bucket = { blocks: [], bookings: [] };
+        map.set(iso, bucket);
+      }
+      return bucket;
+    }
+
+    const visibleBlocks = blocks.filter(
+      (block) => slugFilter == null || block.slug === slugFilter,
+    );
+    const visibleBookings = confirmedStays.filter((item) => {
+      const slugs = homestaySlugsFromSelection(item.selection, packages);
+      return slugFilter == null || slugs.includes(slugFilter);
+    });
+
+    for (const day of monthDays) {
+      for (const block of visibleBlocks) {
+        if (dayInNightRange(day.iso, block.start, block.end)) {
+          ensure(day.iso).blocks.push(block);
+        }
+      }
+      for (const booking of visibleBookings) {
+        if (dayInNightRange(day.iso, booking.checkIn, booking.checkOut)) {
+          ensure(day.iso).bookings.push(booking);
+        }
+      }
+    }
+    return map;
+  }, [blocks, confirmedStays, monthDays, packages, stayCalendarFilter]);
+
+  function shiftMonth(delta: number) {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+    setSelectedDay(null);
+  }
+
+  function onCalendarDayClick(iso: string) {
+    setSelectedDay(iso);
+    setBlockForm((prev) => ({
+      ...prev,
+      start: iso,
+      end: iso,
+      slug:
+        stayCalendarFilter === "all"
+          ? prev.slug || stayOptions[0] || ""
+          : stayCalendarFilter,
+    }));
+  }
   const [blockForm, setBlockForm] = useState({
     id: null as string | null,
     slug: "",
@@ -62,6 +169,7 @@ export function OpsPanel({
 
   async function onBlock(event: FormEvent) {
     event.preventDefault();
+    if (readOnly) return;
     const slug = blockForm.slug || stayOptions[0] || "";
     if (!slug) {
       setError("Load stays before adding a calendar block");
@@ -96,6 +204,7 @@ export function OpsPanel({
 
   async function onAdmin(event: FormEvent) {
     event.preventDefault();
+    if (readOnly) return;
     setBusy("admin");
     setError(null);
     try {
@@ -109,8 +218,9 @@ export function OpsPanel({
     }
   }
 
-  async function removeCatalog(kind: "tour" | "homestay", slug: string) {
-    const label = kind === "tour" ? "tour" : "homestay";
+  async function removeCatalog(kind: "tour" | "homestay" | "package", slug: string) {
+    if (readOnly) return;
+    const label = kind === "tour" ? "tour" : kind === "homestay" ? "homestay" : "package";
     if (
       !window.confirm(
         `Delete catalog override for ${label} “${slug}”? Seed entries revert; custom slugs disappear.`,
@@ -121,7 +231,8 @@ export function OpsPanel({
     setError(null);
     try {
       if (kind === "tour") await deleteTour(slug);
-      else await deleteHomestay(slug);
+      else if (kind === "homestay") await deleteHomestay(slug);
+      else await deletePackage(slug);
       onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Delete failed");
@@ -139,9 +250,139 @@ export function OpsPanel({
         <p className="mt-1 text-sm text-[var(--ink-soft)]">
           Manual unavailable ranges for a stay (on top of confirmed inquiries).
         </p>
+
+        <div className="mt-4 rounded-xl border border-[var(--line)] bg-white/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="admin-btn admin-btn-ghost h-8 px-2 text-sm"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
+              >
+                ←
+              </button>
+              <span className="min-w-[10rem] text-center text-sm font-semibold text-[var(--ink)]">
+                {monthLabel}
+              </span>
+              <button
+                type="button"
+                className="admin-btn admin-btn-ghost h-8 px-2 text-sm"
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
+              >
+                →
+              </button>
+            </div>
+            <select
+              className="admin-input h-9 w-full max-w-xs"
+              value={stayCalendarFilter}
+              onChange={(event) => {
+                setStayCalendarFilter(event.target.value as StayCalendarFilter);
+                setSelectedDay(null);
+              }}
+            >
+              <option value="all">All stays</option>
+              {stayOptions.map((slug) => (
+                <option key={slug} value={slug}>
+                  {slug}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--ink-soft)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-sm bg-[color-mix(in_oklab,var(--lantern)_55%,white)]"
+                aria-hidden
+              />
+              Manual block
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-sm bg-[color-mix(in_oklab,var(--jade)_45%,white)]"
+                aria-hidden
+              />
+              Confirmed stay
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--line)]">
+            {WEEKDAY_LABELS.map((label) => (
+              <div
+                key={label}
+                className="bg-[color-mix(in_oklab,var(--paper)_92%,white)] px-1 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]"
+              >
+                {label}
+              </div>
+            ))}
+            {monthDays.map((day) => {
+              const events = calendarEventsByDay.get(day.iso);
+              const blockCount = events?.blocks.length ?? 0;
+              const bookingCount = events?.bookings.length ?? 0;
+              const titles: string[] = [];
+              events?.blocks.forEach((b) => {
+                titles.push(`Block ${b.slug}: ${b.start} → ${b.end}${b.reason ? ` (${b.reason})` : ""}`);
+              });
+              events?.bookings.forEach((b) => {
+                const slug = staySlugFromSelection(b.selection) ?? "?";
+                titles.push(`Confirmed ${slug}: ${b.name} (${b.checkIn} → ${b.checkOut})`);
+              });
+              const isSelected = selectedDay === day.iso;
+              return (
+                <button
+                  key={day.iso}
+                  type="button"
+                  title={titles.length ? titles.join("\n") : undefined}
+                  onClick={() => onCalendarDayClick(day.iso)}
+                  className={`flex min-h-[4.25rem] flex-col items-stretch bg-white p-1 text-left transition hover:bg-[color-mix(in_oklab,var(--jade)_6%,white)] ${
+                    !day.inMonth ? "opacity-45" : ""
+                  } ${day.isToday ? "ring-1 ring-inset ring-[var(--jade)]" : ""} ${
+                    isSelected ? "bg-[color-mix(in_oklab,var(--jade)_10%,white)]" : ""
+                  }`}
+                >
+                  <span
+                    className={`text-xs tabular-nums ${
+                      day.isToday ? "font-bold text-[var(--jade-deep)]" : "text-[var(--ink)]"
+                    }`}
+                  >
+                    {day.day}
+                  </span>
+                  <span className="mt-auto flex flex-col gap-0.5">
+                    {blockCount > 0 ? (
+                      <span className="truncate rounded px-0.5 text-[9px] leading-tight text-[var(--status-new-fg)] bg-[color-mix(in_oklab,var(--lantern)_22%,white)]">
+                        {stayCalendarFilter === "all" && blockCount === 1
+                          ? `Block · ${events!.blocks[0]!.slug}`
+                          : `Block${blockCount > 1 ? ` ×${blockCount}` : ""}`}
+                      </span>
+                    ) : null}
+                    {bookingCount > 0 ? (
+                      <span className="truncate rounded px-0.5 text-[9px] leading-tight text-[var(--status-confirmed-fg)] bg-[color-mix(in_oklab,var(--jade)_18%,white)]">
+                        {stayCalendarFilter === "all" && bookingCount === 1
+                          ? `Stay · ${staySlugFromSelection(events!.bookings[0]!.selection)}`
+                          : `Booked${bookingCount > 1 ? ` ×${bookingCount}` : ""}`}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {selectedDay ? (
+            <p className="mt-2 text-xs text-[var(--ink-soft)]">
+              Selected {selectedDay} — dates prefilled in the block form below.
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-[var(--ink-soft)]">
+              Click a day to prefill a new manual block. Nights use check-out as departure (same
+              as public availability).
+            </p>
+          )}
+        </div>
+
+        <fieldset disabled={readOnly} className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-5">
         <form
           onSubmit={(event) => void onBlock(event)}
-          className="mt-4 grid gap-3 md:grid-cols-5"
+          className="contents"
         >
           <select
             className="admin-input"
@@ -199,6 +440,7 @@ export function OpsPanel({
             ) : null}
           </div>
         </form>
+        </fieldset>
         <ul className="mt-4 divide-y divide-[var(--line)]">
           {blocks.map((block) => (
             <li key={block.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
@@ -210,6 +452,7 @@ export function OpsPanel({
                 <button
                   type="button"
                   className="text-xs font-medium text-[var(--jade)]"
+                  disabled={readOnly}
                   onClick={() =>
                     setBlockForm({
                       id: block.id,
@@ -225,6 +468,7 @@ export function OpsPanel({
                 <button
                   type="button"
                   className="text-xs font-medium text-red-700"
+                  disabled={readOnly}
                   onClick={() =>
                     void deleteCalendarBlock(block.id).then(onChanged).catch((err: unknown) => {
                       setError(err instanceof Error ? err.message : "Delete failed");
@@ -249,13 +493,14 @@ export function OpsPanel({
               Catalog
             </h2>
             <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Create, edit, or clear DB overrides for tours and homestays.
+              Create, edit, or clear DB overrides for tours, stays, and packages.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="admin-btn admin-btn-primary"
+              disabled={readOnly}
               onClick={() => setCatalogDraft({ kind: "tour", item: null })}
             >
               Add tour
@@ -263,14 +508,24 @@ export function OpsPanel({
             <button
               type="button"
               className="admin-btn admin-btn-ghost"
+              disabled={readOnly}
               onClick={() => setCatalogDraft({ kind: "homestay", item: null })}
             >
               Add stay
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-ghost"
+              disabled={readOnly}
+              onClick={() => setCatalogDraft({ kind: "package", item: null })}
+            >
+              Add package
             </button>
           </div>
         </div>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <CatalogList
+            readOnly={readOnly}
             title="Tours"
             rows={tours.map((tour) => ({
               key: tour.slug,
@@ -281,13 +536,27 @@ export function OpsPanel({
             }))}
           />
           <CatalogList
+            readOnly={readOnly}
             title="Homestays"
             rows={stays.map((stay) => ({
               key: stay.slug,
               label: stay.title.en,
-              meta: `$${stay.priceFromUsd} · ${stay.maxGuests} guests`,
+              meta: adminCopy.guestsMeta(stay.priceFromUsd, stay.maxGuests),
               onEdit: () => setCatalogDraft({ kind: "homestay", item: stay }),
               onDelete: () => void removeCatalog("homestay", stay.slug),
+            }))}
+          />
+        </div>
+        <div className="mt-6">
+          <CatalogList
+            readOnly={readOnly}
+            title="Packages"
+            rows={packages.map((pkg) => ({
+              key: pkg.slug,
+              label: pkg.title.en,
+              meta: `$${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
+              onEdit: () => setCatalogDraft({ kind: "package", item: pkg }),
+              onDelete: () => void removeCatalog("package", pkg.slug),
             }))}
           />
         </div>
@@ -297,10 +566,8 @@ export function OpsPanel({
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           Admin users
         </h2>
-        <form
-          onSubmit={(event) => void onAdmin(event)}
-          className="mt-4 grid gap-3 md:grid-cols-4"
-        >
+        <fieldset disabled={readOnly} className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-4">
+        <form onSubmit={(event) => void onAdmin(event)} className="contents">
           <input
             type="email"
             required
@@ -337,6 +604,7 @@ export function OpsPanel({
             Add admin
           </button>
         </form>
+        </fieldset>
         <ul className="mt-4 divide-y divide-[var(--line)] text-sm">
           {admins.map((admin) => (
             <li key={admin.id} className="flex justify-between py-2">
@@ -346,13 +614,20 @@ export function OpsPanel({
           ))}
           {admins.length === 0 ? (
             <li className="py-3 text-[var(--ink-soft)]">
-              Using shared ADMIN_PASSWORD bootstrap until users are added.
+              Bootstrap login via ADMIN_PASSWORD creates an owner account and a normal session token.
             </li>
           ) : null}
         </ul>
       </section>
 
-      {catalogDraft ? (
+      {catalogDraft?.kind === "package" ? (
+        <PackageEditor
+          initial={catalogDraft.item}
+          onClose={() => setCatalogDraft(null)}
+          onSaved={onChanged}
+        />
+      ) : null}
+      {catalogDraft && catalogDraft.kind !== "package" ? (
         <CatalogEditor
           kind={catalogDraft.kind}
           initial={catalogDraft.item}
@@ -367,8 +642,10 @@ export function OpsPanel({
 function CatalogList({
   title,
   rows,
+  readOnly = false,
 }: {
   title: string;
+  readOnly?: boolean;
   rows: {
     key: string;
     label: string;
@@ -392,6 +669,7 @@ function CatalogList({
             <button
               type="button"
               className="text-xs font-medium text-[var(--jade)]"
+              disabled={readOnly}
               onClick={row.onEdit}
             >
               Edit
@@ -399,6 +677,7 @@ function CatalogList({
             <button
               type="button"
               className="text-xs font-medium text-red-700"
+              disabled={readOnly}
               onClick={row.onDelete}
             >
               Delete

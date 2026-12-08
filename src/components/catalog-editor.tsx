@@ -10,6 +10,207 @@ import {
 
 type Localized = { en: string; my: string };
 
+function assessImageUrl(url: string): { valid: boolean; hint: string | null } {
+  const trimmed = url.trim();
+  if (!trimmed) return { valid: false, hint: null };
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { valid: false, hint: "URL must use http or https" };
+    }
+    if (parsed.protocol === "http:") {
+      return { valid: true, hint: "HTTPS is preferred for production images" };
+    }
+    return { valid: true, hint: null };
+  } catch {
+    return { valid: false, hint: "Enter a valid absolute URL" };
+  }
+}
+
+function ImageUrlField({
+  label,
+  required,
+  value,
+  onChange,
+}: {
+  label: string;
+  required?: boolean;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const { valid, hint } = assessImageUrl(value);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setBroken(false);
+  }, [value]);
+
+  const showPreview = value.trim().length > 0 && valid && !broken;
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs font-medium text-[var(--ink-soft)]">
+        {label}
+        <input
+          required={required}
+          type="url"
+          inputMode="url"
+          placeholder="https://…"
+          className={`admin-input mt-1 ${value && !valid ? "border-red-300" : ""}`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+      {hint ? (
+        <p className={`text-xs ${valid ? "text-[var(--ink-soft)]" : "text-red-700"}`}>{hint}</p>
+      ) : null}
+      {value.trim() ? (
+        <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[color-mix(in_oklab,var(--paper)_90%,white)]">
+          {showPreview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={value.trim()}
+              alt=""
+              className="aspect-[16/10] w-full object-cover"
+              onError={() => setBroken(true)}
+            />
+          ) : (
+            <div className="flex aspect-[16/10] flex-col items-center justify-center gap-1 px-4 text-center text-xs text-[var(--ink-soft)]">
+              <span className="font-medium text-[var(--ink)]">Preview unavailable</span>
+              <span>{valid ? "Image failed to load" : "Fix the URL to preview"}</span>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PhotoThumb({ url }: { url: string }) {
+  const { valid } = assessImageUrl(url);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setBroken(false);
+  }, [url]);
+
+  if (!url.trim() || !valid || broken) {
+    return (
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed border-[var(--line)] bg-white text-[9px] text-[var(--ink-soft)]">
+        No img
+      </span>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url.trim()}
+      alt=""
+      className="size-10 shrink-0 rounded-md border border-[var(--line)] object-cover"
+      onError={() => setBroken(true)}
+    />
+  );
+}
+
+function PhotoUrlList({
+  urls,
+  onChange,
+}: {
+  urls: string[];
+  onChange: (next: string[]) => void;
+}) {
+  function updateAt(index: number, value: string) {
+    onChange(urls.map((item, i) => (i === index ? value : item)));
+  }
+
+  function removeAt(index: number) {
+    onChange(urls.filter((_, i) => i !== index));
+  }
+
+  function move(index: number, delta: number) {
+    const target = index + delta;
+    if (target < 0 || target >= urls.length) return;
+    const next = [...urls];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    onChange(next);
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-[var(--ink-soft)]">Gallery photo URLs</span>
+        <button
+          type="button"
+          className="text-xs font-medium text-[var(--jade)]"
+          onClick={() => onChange([...urls, ""])}
+        >
+          Add photo
+        </button>
+      </div>
+      {urls.length === 0 ? (
+        <p className="text-xs text-[var(--ink-soft)]">No extra photos yet.</p>
+      ) : (
+        <ul className="space-y-2">
+          {urls.map((url, index) => {
+            const { valid, hint } = assessImageUrl(url);
+            return (
+              <li
+                key={`photo-${index}`}
+                className="flex flex-wrap items-start gap-2 rounded-lg border border-[var(--line)] bg-white/60 p-2"
+              >
+                <PhotoThumb url={url} />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <input
+                    type="url"
+                    placeholder="https://…"
+                    className={`admin-input text-sm ${url.trim() && !valid ? "border-red-300" : ""}`}
+                    value={url}
+                    onChange={(event) => updateAt(index, event.target.value)}
+                  />
+                  {url.trim() && hint ? (
+                    <p className={`text-[10px] ${valid ? "text-[var(--ink-soft)]" : "text-red-700"}`}>
+                      {hint}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 flex-col gap-1">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    className="admin-btn admin-btn-ghost h-7 px-2 text-[10px] disabled:opacity-40"
+                    onClick={() => move(index, -1)}
+                    aria-label="Move up"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === urls.length - 1}
+                    className="admin-btn admin-btn-ghost h-7 px-2 text-[10px] disabled:opacity-40"
+                    onClick={() => move(index, 1)}
+                    aria-label="Move down"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="text-[10px] font-medium text-red-700"
+                    onClick={() => removeAt(index)}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function emptyLocalized(): Localized {
   return { en: "", my: "" };
 }
@@ -70,6 +271,7 @@ function emptyStay(slug = ""): Homestay {
     amenities: [],
     tags: [],
     hostNotes: emptyLocalized(),
+    gettingHere: emptyLocalized(),
   };
 }
 
@@ -130,7 +332,7 @@ export function CatalogEditor({
   );
   const [inclusionsText, setInclusionsText] = useState("");
   const [amenitiesText, setAmenitiesText] = useState("");
-  const [photosText, setPhotosText] = useState("");
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [tagsText, setTagsText] = useState("");
   const [itineraryText, setItineraryText] = useState("[]");
   const [busy, setBusy] = useState(false);
@@ -146,7 +348,7 @@ export function CatalogEditor({
       const next = (initial as Homestay | null) ?? emptyStay();
       setStay(next);
       setAmenitiesText(localizedToLines(next.amenities ?? []));
-      setPhotosText((next.photos ?? []).join(", "));
+      setPhotoUrls([...(next.photos ?? [])]);
       setTagsText((next.tags ?? []).join(", "));
     }
     setError(null);
@@ -181,10 +383,7 @@ export function CatalogEditor({
           ...stay,
           slug,
           amenities: linesToLocalized(amenitiesText),
-          photos: photosText
-            .split(",")
-            .map((part) => part.trim())
-            .filter(Boolean),
+          photos: photoUrls.map((part) => part.trim()).filter(Boolean),
           tags: tagsText
             .split(",")
             .map((part) => part.trim())
@@ -262,7 +461,7 @@ export function CatalogEditor({
                 onChange={(summary) => setTour((prev) => ({ ...prev, summary }))}
                 multiline
               />
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-medium text-[var(--ink-soft)]">
                   Days
                   <input
@@ -292,18 +491,13 @@ export function CatalogEditor({
                     }
                   />
                 </label>
-                <label className="block text-xs font-medium text-[var(--ink-soft)]">
-                  Image URL
-                  <input
-                    required
-                    className="admin-input mt-1"
-                    value={tour.image}
-                    onChange={(event) =>
-                      setTour((prev) => ({ ...prev, image: event.target.value }))
-                    }
-                  />
-                </label>
               </div>
+              <ImageUrlField
+                label="Cover image URL"
+                required
+                value={tour.image}
+                onChange={(image) => setTour((prev) => ({ ...prev, image }))}
+              />
               <LocalizedFields
                 label="Image alt"
                 value={tour.imageAlt}
@@ -423,30 +617,18 @@ export function CatalogEditor({
                   />
                 </label>
               </div>
-              <label className="block text-xs font-medium text-[var(--ink-soft)]">
-                Cover image URL
-                <input
-                  required
-                  className="admin-input mt-1"
-                  value={stay.image}
-                  onChange={(event) =>
-                    setStay((prev) => ({ ...prev, image: event.target.value }))
-                  }
-                />
-              </label>
+              <ImageUrlField
+                label="Cover image URL"
+                required
+                value={stay.image}
+                onChange={(image) => setStay((prev) => ({ ...prev, image }))}
+              />
               <LocalizedFields
                 label="Image alt"
                 value={stay.imageAlt}
                 onChange={(imageAlt) => setStay((prev) => ({ ...prev, imageAlt }))}
               />
-              <label className="block text-xs font-medium text-[var(--ink-soft)]">
-                Photos (comma-separated URLs)
-                <textarea
-                  className="admin-input mt-1 h-20 py-2"
-                  value={photosText}
-                  onChange={(event) => setPhotosText(event.target.value)}
-                />
-              </label>
+              <PhotoUrlList urls={photoUrls} onChange={setPhotoUrls} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-medium text-[var(--ink-soft)]">
                   Rating
@@ -488,6 +670,12 @@ export function CatalogEditor({
                 label="Host notes"
                 value={stay.hostNotes}
                 onChange={(hostNotes) => setStay((prev) => ({ ...prev, hostNotes }))}
+                multiline
+              />
+              <LocalizedFields
+                label="Getting here / transfers"
+                value={stay.gettingHere ?? emptyLocalized()}
+                onChange={(gettingHere) => setStay((prev) => ({ ...prev, gettingHere }))}
                 multiline
               />
             </>

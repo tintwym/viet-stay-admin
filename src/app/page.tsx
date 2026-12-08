@@ -12,6 +12,11 @@ import { OpsPanel } from "@/components/ops-panel";
 import { PlansTable, type TripPlanRow } from "@/components/plans-table";
 import { statusOf } from "@/lib/format";
 import {
+  adminCopy,
+  dashboardKpiItems,
+  plansKpiItems,
+} from "@/lib/ui-copy";
+import {
   ApiError,
   adminLogin,
   deleteBooking,
@@ -24,9 +29,12 @@ import {
   fetchBookingTargets,
   fetchCalendarBlocks,
   fetchHomestays,
+  fetchPackages,
   fetchNotifyChannels,
   fetchTours,
+  getAdminRole,
   getAdminToken,
+  setAdminRole,
   setAdminToken,
   subscribeAdminToken,
   updateBookingStatus,
@@ -38,6 +46,7 @@ import {
   type Homestay,
   type Redemption,
   type Tour,
+  type TravelPackage,
 } from "@/lib/api";
 
 type Health = Awaited<ReturnType<typeof fetchAdminHealth>>;
@@ -46,6 +55,8 @@ type Filter = BookingStatus | "all";
 
 export default function AdminHomePage() {
   const token = useSyncExternalStore(subscribeAdminToken, getAdminToken, () => null);
+  const adminRole = useSyncExternalStore(subscribeAdminToken, getAdminRole, () => null);
+  const readOnly = adminRole === "viewer";
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -59,6 +70,7 @@ export default function AdminHomePage() {
   const [blocks, setBlocks] = useState<CalendarBlock[]>([]);
   const [tours, setTours] = useState<Tour[]>([]);
   const [stays, setStays] = useState<Homestay[]>([]);
+  const [packages, setPackages] = useState<TravelPackage[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [section, setSection] = useState<DashboardSection>("overview");
   const [filter, setFilter] = useState<Filter>("new");
@@ -79,6 +91,7 @@ export default function AdminHomePage() {
     setBlocks([]);
     setTours([]);
     setStays([]);
+    setPackages([]);
     setAdmins([]);
     setLabels({});
     setSelectedId(null);
@@ -109,6 +122,7 @@ export default function AdminHomePage() {
     setBlocks([]);
     setTours([]);
     setStays([]);
+    setPackages([]);
     setAdmins([]);
     setLabels({});
     setSelectedId(null);
@@ -134,6 +148,7 @@ export default function AdminHomePage() {
         fetchCalendarBlocks(),
         fetchTours(),
         fetchHomestays(),
+        fetchPackages(),
         fetchAdminUsers(),
       ]);
       if (!active) return;
@@ -181,7 +196,8 @@ export default function AdminHomePage() {
       setBlocks(value(7, []));
       setTours(value(8, []));
       setStays(value(9, []));
-      setAdmins(value(10, []));
+      setPackages(value(10, []));
+      setAdmins(value(11, []));
 
       if (failures.length > 0) {
         setError(
@@ -238,6 +254,7 @@ export default function AdminHomePage() {
     try {
       const result = await adminLogin(password);
       setPassword("");
+      setAdminRole(result.role);
       setAdminToken(result.token);
       // Dashboard fetch effect owns loading once token is set.
     } catch (err) {
@@ -251,14 +268,18 @@ export default function AdminHomePage() {
     resetSession();
   }
 
-  async function onStatusChange(id: string, status: BookingStatus) {
+  async function onStatusChange(
+    id: string,
+    status: BookingStatus,
+    hostItineraryNotes?: string,
+  ) {
     setSavingId(id);
     setError(null);
     try {
-      const updated = await updateBookingStatus(id, status);
+      const updated = await updateBookingStatus(id, status, hostItineraryNotes);
       setBookings((prev) => prev.map((item) => (item.id === id ? updated : item)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update status");
+      setError(err instanceof Error ? err.message : adminCopy.statusUpdateFailed);
     } finally {
       setSavingId(null);
     }
@@ -272,7 +293,7 @@ export default function AdminHomePage() {
       setBookings((prev) => prev.filter((item) => item.id !== id));
       setSelectedId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete inquiry");
+      setError(err instanceof Error ? err.message : adminCopy.deleteInquiryFailed);
     } finally {
       setDeletingId(null);
     }
@@ -295,40 +316,14 @@ export default function AdminHomePage() {
     );
   }
 
-  const kpiItems = [
-    {
-      id: "new",
-      label: "New",
-      value: counts.new,
-      hint: "Waiting for reply",
-      active: section === "inquiries" && filter === "new",
-      onClick: () => openInquiries("new"),
-    },
-    {
-      id: "confirmed",
-      label: "Confirmed",
-      value: counts.confirmed,
-      hint: "Dates blocked",
-      active: section === "inquiries" && filter === "confirmed",
-      onClick: () => openInquiries("confirmed"),
-    },
-    {
-      id: "all",
-      label: "All inquiries",
-      value: counts.all,
-      hint: "Full queue",
-      active: section === "inquiries" && filter === "all",
-      onClick: () => openInquiries("all"),
-    },
-    {
-      id: "plans",
-      label: "Trip plans",
-      value: plans.length,
-      hint: "AI requests",
-      active: section === "plans",
-      onClick: () => setSection("plans"),
-    },
-  ];
+  const kpiItems = dashboardKpiItems({
+    counts,
+    plansCount: plans.length,
+    section,
+    filter,
+    openInquiries,
+    setSection,
+  });
 
   return (
     <>
@@ -348,6 +343,12 @@ export default function AdminHomePage() {
           email: !!channels?.email,
         }}
       >
+        {readOnly ? (
+          <p className="admin-rise mb-4 rounded-xl border border-[var(--line)] bg-white/90 px-4 py-3 text-sm text-[var(--ink-soft)]">
+            {adminCopy.viewerReadOnly}
+          </p>
+        ) : null}
+
         {error ? (
           <p
             role="alert"
@@ -360,8 +361,7 @@ export default function AdminHomePage() {
         {channels && !channels.telegram && !channels.email ? (
           <p className="admin-rise mb-4 flex items-start gap-2 rounded-xl border border-[color-mix(in_oklab,var(--lantern)_35%,transparent)] bg-[var(--status-new-bg)] px-4 py-3 text-xs text-[var(--status-new-fg)]">
             <BellOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Alert channels are off. New inquiries only appear here until Telegram or email env vars
-            are configured.
+            {adminCopy.alertsOff}
           </p>
         ) : null}
 
@@ -371,7 +371,7 @@ export default function AdminHomePage() {
             <img src="/brand/mark.png" alt="" width={48} height={48} className="opacity-80" />
             <span className="inline-flex items-center gap-2">
               <Loader2 className="size-4 animate-spin" aria-hidden />
-              Loading console…
+              {adminCopy.loadingConsole}
             </span>
           </div>
         ) : (
@@ -384,12 +384,14 @@ export default function AdminHomePage() {
                   <section className="admin-rise-delay overflow-hidden rounded-[1.15rem] border border-[color-mix(in_oklab,var(--lantern)_40%,transparent)] bg-[color-mix(in_oklab,var(--lantern)_8%,white)] px-5 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="admin-meta text-[var(--status-new-fg)]">Needs attention</p>
+                        <p className="admin-meta text-[var(--status-new-fg)]">
+                          {adminCopy.needsAttention}
+                        </p>
                         <p className="mt-1 font-[family-name:var(--font-display),serif] text-2xl text-[var(--jade-deep)]">
-                          {counts.new} new inquir{counts.new === 1 ? "y" : "ies"}
+                          {adminCopy.newInquiries(counts.new)}
                         </p>
                         <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                          Reply or confirm to keep the stay calendar accurate.
+                          {adminCopy.replyOrConfirm}
                         </p>
                       </div>
                       <button
@@ -397,7 +399,7 @@ export default function AdminHomePage() {
                         onClick={() => openInquiries("new")}
                         className="admin-btn admin-btn-primary"
                       >
-                        Review queue
+                        {adminCopy.reviewQueue}
                       </button>
                     </div>
                   </section>
@@ -407,10 +409,10 @@ export default function AdminHomePage() {
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                       <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-                        Latest inquiries
+                        {adminCopy.latestInquiries}
                       </h2>
                       <p className="text-sm text-[var(--ink-soft)]">
-                        Open a row for status, contact, and loyalty detail
+                        {adminCopy.latestInquiriesHint}
                       </p>
                     </div>
                     <button
@@ -418,7 +420,7 @@ export default function AdminHomePage() {
                       onClick={() => openInquiries("all")}
                       className="text-sm font-semibold text-[var(--jade)] hover:text-[var(--jade-deep)]"
                     >
-                      View all →
+                      {adminCopy.viewAll}
                     </button>
                   </div>
                   <InquiryTable
@@ -460,8 +462,8 @@ export default function AdminHomePage() {
                       type="search"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Search guests, email, stay…"
-                      aria-label="Search inquiries"
+                      placeholder={adminCopy.searchInquiries}
+                      aria-label={adminCopy.searchInquiriesAria}
                       className="admin-input h-9 w-56 pl-9 sm:w-64"
                     />
                   </label>
@@ -479,40 +481,20 @@ export default function AdminHomePage() {
               <section className="admin-rise space-y-3">
                 <div>
                   <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-                    AI trip plans
+                    {adminCopy.aiTripPlans}
                   </h2>
                   <p className="text-sm text-[var(--ink-soft)]">
-                    Plans generated from the public AI planner
+                    {adminCopy.aiTripPlansHint}
                   </p>
                 </div>
                 <KpiGrid
-                  items={[
-                    {
-                      id: "plans-total",
-                      label: "Total plans",
-                      value: plans.length,
-                      hint: "All time in store",
-                    },
-                    {
-                      id: "plans-gemini",
-                      label: "Gemini",
-                      value: plans.filter((p) => p.source === "gemini").length,
-                      hint: "Live model",
-                    },
-                    {
-                      id: "plans-sample",
-                      label: "Sample",
-                      value: plans.filter((p) => p.source === "sample").length,
-                      hint: "Fallback drafts",
-                    },
-                    {
-                      id: "back-inquiries",
-                      label: "New inquiries",
-                      value: counts.new,
-                      hint: "Needs attention",
-                      onClick: () => openInquiries("new"),
-                    },
-                  ]}
+                  items={plansKpiItems({
+                    plansTotal: plans.length,
+                    plansGemini: plans.filter((p) => p.source === "gemini").length,
+                    plansSample: plans.filter((p) => p.source === "sample").length,
+                    newInquiries: counts.new,
+                    openInquiries,
+                  })}
                 />
                 <PlansTable rows={plans} />
               </section>
@@ -522,6 +504,7 @@ export default function AdminHomePage() {
               <GuestsPanel
                 guests={guests}
                 redemptions={redemptions}
+                readOnly={readOnly}
                 onChanged={() => setTick((n) => n + 1)}
               />
             ) : null}
@@ -529,9 +512,12 @@ export default function AdminHomePage() {
             {section === "ops" ? (
               <OpsPanel
                 blocks={blocks}
+                bookings={bookings}
                 tours={tours}
                 stays={stays}
+                packages={packages}
                 admins={admins}
+                readOnly={readOnly}
                 onChanged={() => setTick((n) => n + 1)}
               />
             ) : null}
@@ -542,11 +528,12 @@ export default function AdminHomePage() {
       <InquiryDrawer
         inquiry={selected}
         labels={labels}
+        readOnly={readOnly}
         saving={savingId === selected?.id}
         deleting={deletingId === selected?.id}
         onClose={() => setSelectedId(null)}
         onStatusChange={onStatusChange}
-        onDelete={onDeleteBooking}
+        onDelete={readOnly ? undefined : onDeleteBooking}
       />
     </>
   );

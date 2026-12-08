@@ -6,10 +6,12 @@ import { adjustGuestPoints, type GuestProfile, type Redemption, updateRedemption
 export function GuestsPanel({
   guests,
   redemptions,
+  readOnly = false,
   onChanged,
 }: {
   guests: GuestProfile[];
   redemptions: Redemption[];
+  readOnly?: boolean;
   onChanged: () => void;
 }) {
   const [deltaById, setDeltaById] = useState<Record<string, string>>({});
@@ -18,6 +20,7 @@ export function GuestsPanel({
 
   async function onAdjust(event: FormEvent, id: string) {
     event.preventDefault();
+    if (readOnly) return;
     const delta = Number(deltaById[id] ?? "0");
     if (!delta) return;
     setBusy(id);
@@ -34,6 +37,7 @@ export function GuestsPanel({
   }
 
   async function onRedeem(id: string, status: "approved" | "rejected") {
+    if (readOnly) return;
     setBusy(id);
     setError(null);
     try {
@@ -74,6 +78,9 @@ export function GuestsPanel({
                   <td className="px-4 py-3">
                     <p className="font-medium text-[var(--ink)]">{guest.name}</p>
                     <p className="text-xs text-[var(--ink-soft)]">{guest.email}</p>
+                    {guest.phone ? (
+                      <p className="text-xs text-[var(--ink-soft)]">{guest.phone}</p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 font-[family-name:var(--font-display),serif] text-lg tabular-nums text-[var(--jade-deep)]">
                     {guest.pointsBalance}
@@ -87,6 +94,7 @@ export function GuestsPanel({
                         type="number"
                         className="admin-input w-24"
                         placeholder="+/-"
+                        disabled={readOnly}
                         value={deltaById[guest.id] ?? ""}
                         onChange={(event) =>
                           setDeltaById((prev) => ({ ...prev, [guest.id]: event.target.value }))
@@ -94,7 +102,7 @@ export function GuestsPanel({
                       />
                       <button
                         type="submit"
-                        disabled={busy === guest.id}
+                        disabled={readOnly || busy === guest.id}
                         className="admin-btn admin-btn-primary h-9 px-3 text-xs"
                       >
                         Save
@@ -149,7 +157,7 @@ export function GuestsPanel({
                       <div className="flex gap-2">
                         <button
                           type="button"
-                          disabled={busy === item.id}
+                          disabled={readOnly || busy === item.id}
                           onClick={() => void onRedeem(item.id, "approved")}
                           className="admin-btn admin-btn-primary h-8 px-3 text-xs"
                         >
@@ -157,7 +165,7 @@ export function GuestsPanel({
                         </button>
                         <button
                           type="button"
-                          disabled={busy === item.id}
+                          disabled={readOnly || busy === item.id}
                           onClick={() => void onRedeem(item.id, "rejected")}
                           className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
                         >

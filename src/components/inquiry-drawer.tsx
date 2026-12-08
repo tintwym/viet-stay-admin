@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarDays, Mail, MessageCircle, Phone, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarDays, Link2, Mail, MessageCircle, Phone, Users, X } from "lucide-react";
+import { createBookingGuestShare, getGuestSiteUrl } from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
   formatDateRange,
@@ -11,10 +13,12 @@ import {
   whatsappHref,
 } from "@/lib/format";
 import { BOOKING_STATUSES, type AdminBooking, type BookingStatus } from "@/lib/api";
+import { adminCopy } from "@/lib/ui-copy";
 
 export function InquiryDrawer({
   inquiry,
   labels,
+  readOnly = false,
   saving,
   deleting,
   onClose,
@@ -23,13 +27,21 @@ export function InquiryDrawer({
 }: {
   inquiry: AdminBooking | null;
   labels: Record<string, string>;
+  readOnly?: boolean;
   saving: boolean;
   deleting?: boolean;
   onClose: () => void;
-  onStatusChange: (id: string, status: BookingStatus) => void;
+  onStatusChange: (id: string, status: BookingStatus, hostItineraryNotes?: string) => void;
   onDelete?: (id: string) => void;
 }) {
   const open = inquiry != null;
+  const [hostNotes, setHostNotes] = useState("");
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHostNotes(inquiry?.hostItineraryNotes ?? "");
+    setShareNote(null);
+  }, [inquiry?.id, inquiry?.hostItineraryNotes]);
 
   return (
     <>
@@ -45,7 +57,7 @@ export function InquiryDrawer({
           open ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!open}
-        aria-label="Inquiry detail"
+        aria-label={adminCopy.inquiryDetailAria}
       >
         {inquiry ? (
           <>
@@ -65,7 +77,7 @@ export function InquiryDrawer({
                 type="button"
                 onClick={onClose}
                 className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-soft)] hover:bg-[var(--mist)]"
-                aria-label="Close"
+                aria-label={adminCopy.closeAria}
               >
                 <X className="size-4" aria-hidden />
               </button>
@@ -73,12 +85,16 @@ export function InquiryDrawer({
 
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
               <label className="block text-xs font-medium text-[var(--ink-soft)]">
-                Update status
+                {adminCopy.labelUpdateStatus}
                 <select
                   value={statusOf(inquiry)}
-                  disabled={saving}
+                  disabled={saving || readOnly}
                   onChange={(e) =>
-                    onStatusChange(inquiry.id, e.target.value as BookingStatus)
+                    onStatusChange(
+                      inquiry.id,
+                      e.target.value as BookingStatus,
+                      hostNotes.trim() || undefined,
+                    )
                   }
                   className="admin-input mt-1.5 capitalize disabled:opacity-60"
                 >
@@ -92,7 +108,7 @@ export function InquiryDrawer({
 
               <div className="grid gap-3">
                 <Fact
-                  label="Stay / tour"
+                  label={adminCopy.labelStayTour}
                   value={
                     inquiry.selection
                       ? labels[inquiry.selection] ?? inquiry.selection
@@ -100,50 +116,56 @@ export function InquiryDrawer({
                   }
                 />
                 <Fact
-                  label="Dates"
+                  label={adminCopy.labelDates}
                   icon={<CalendarDays className="size-3.5" aria-hidden />}
                   value={
                     <>
                       {formatDateRange(inquiry.checkIn, inquiry.checkOut)}
                       <span className="font-normal text-[var(--ink-soft)]">
                         {" "}
-                        · {nightsBetween(inquiry.checkIn, inquiry.checkOut)} nights
+                        {adminCopy.nightsSuffix(nightsBetween(inquiry.checkIn, inquiry.checkOut))}
                       </span>
                     </>
                   }
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <Fact
-                    label="Guests"
+                    label={adminCopy.labelGuests}
                     icon={<Users className="size-3.5" aria-hidden />}
                     value={inquiry.guests}
                   />
                   <Fact
-                    label="Email"
+                    label={adminCopy.labelEmail}
                     icon={<Mail className="size-3.5" aria-hidden />}
                     value={<span className="break-all">{inquiry.email}</span>}
                   />
                 </div>
                 {inquiry.phone ? (
                   <Fact
-                    label="Phone"
+                    label={adminCopy.labelPhone}
                     icon={<Phone className="size-3.5" aria-hidden />}
                     value={inquiry.phone}
                   />
                 ) : null}
                 {inquiry.userId || inquiry.pointsAwarded || inquiry.discountUsd != null ? (
                   <Fact
-                    label="Loyalty"
+                    label={adminCopy.labelLoyalty}
                     value={
                       <>
                         {inquiry.userId ? (
-                          <span className="block break-all">User {inquiry.userId}</span>
+                          <span className="block break-all">
+                            {adminCopy.loyaltyUser(inquiry.userId)}
+                          </span>
                         ) : null}
                         {inquiry.pointsAwarded ? (
-                          <span className="block">+{inquiry.pointsAwarded} points awarded</span>
+                          <span className="block">
+                            {adminCopy.loyaltyPoints(inquiry.pointsAwarded)}
+                          </span>
                         ) : null}
                         {inquiry.discountUsd != null ? (
-                          <span className="block">~${inquiry.discountUsd} redeem applied</span>
+                          <span className="block">
+                            {adminCopy.loyaltyRedeem(inquiry.discountUsd)}
+                          </span>
                         ) : null}
                       </>
                     }
@@ -153,21 +175,59 @@ export function InquiryDrawer({
 
               {inquiry.message ? (
                 <div className="rounded-xl border border-[var(--line)] bg-white p-4">
-                  <p className="admin-meta">Message</p>
+                  <p className="admin-meta">{adminCopy.labelMessage}</p>
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
                     {inquiry.message}
                   </p>
                 </div>
               ) : null}
+
+              <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                {adminCopy.hostNotesLabel}
+                <textarea
+                  value={hostNotes}
+                  disabled={saving || readOnly}
+                  readOnly={readOnly}
+                  onChange={(e) => setHostNotes(e.target.value)}
+                  onBlur={() => {
+                    if (readOnly) return;
+                    onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined);
+                  }}
+                  rows={3}
+                  className="admin-input mt-1.5 resize-y"
+                  placeholder={adminCopy.hostNotesPlaceholder}
+                />
+              </label>
+              {shareNote ? (
+                <p className="text-xs text-[var(--jade-deep)]">{shareNote}</p>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-2 border-t border-[var(--line)] bg-white/80 px-5 py-4 backdrop-blur">
+              <button
+                type="button"
+                className="admin-btn admin-btn-ghost w-full"
+                disabled={readOnly}
+                onClick={() => {
+                  if (readOnly) return;
+                  void createBookingGuestShare(inquiry.id)
+                    .then((link) => {
+                      const url = `${getGuestSiteUrl()}${link.path}`;
+                      return navigator.clipboard.writeText(url);
+                    })
+                    .then(() => setShareNote(adminCopy.shareQuoteCopied))
+                    .catch(() => setShareNote(adminCopy.shareQuoteFailed));
+                }}
+              >
+                <Link2 className="size-4" aria-hidden />
+                {adminCopy.copyGuestQuoteLink}
+              </button>
               <a
-                href={`mailto:${inquiry.email}?subject=${encodeURIComponent("Your An Việt inquiry")}`}
+                href={`mailto:${inquiry.email}?subject=${encodeURIComponent(adminCopy.mailSubjectInquiry)}`}
                 className="admin-btn admin-btn-primary flex-1"
               >
                 <Mail className="size-4" aria-hidden />
-                Email
+                {adminCopy.emailCta}
               </a>
               {inquiry.phone && whatsappHref(inquiry.phone) ? (
                 <a
@@ -177,7 +237,7 @@ export function InquiryDrawer({
                   className="admin-btn admin-btn-ghost flex-1"
                 >
                   <MessageCircle className="size-4" aria-hidden />
-                  WhatsApp
+                  {adminCopy.whatsappCta}
                 </a>
               ) : null}
               {onDelete ? (
@@ -186,16 +246,12 @@ export function InquiryDrawer({
                   disabled={deleting || saving}
                   className="admin-btn w-full border-red-200 bg-red-50 text-red-800 hover:bg-red-100 disabled:opacity-60"
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        `Delete inquiry from ${inquiry.name}? This cannot be undone.`,
-                      )
-                    ) {
+                    if (window.confirm(adminCopy.deleteConfirm(inquiry.name))) {
                       onDelete(inquiry.id);
                     }
                   }}
                 >
-                  {deleting ? "Deleting…" : "Delete inquiry"}
+                  {deleting ? adminCopy.deleting : adminCopy.deleteInquiry}
                 </button>
               ) : null}
             </div>

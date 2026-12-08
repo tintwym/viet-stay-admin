@@ -3,6 +3,7 @@ const API_URL =
   "http://localhost:4851";
 
 const TOKEN_KEY = "anviet-admin-token";
+const ROLE_KEY = "anviet-admin-role";
 
 export function getApiUrl() {
   return API_URL;
@@ -22,10 +23,26 @@ export function getAdminToken() {
   return window.localStorage.getItem(TOKEN_KEY);
 }
 
+export function getAdminRole() {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(ROLE_KEY);
+}
+
+export function setAdminRole(role: string | null) {
+  if (typeof window === "undefined") return;
+  if (role) window.localStorage.setItem(ROLE_KEY, role);
+  else window.localStorage.removeItem(ROLE_KEY);
+  tokenListeners.forEach((listener) => listener());
+}
+
 export function setAdminToken(token: string | null) {
   if (typeof window === "undefined") return;
   if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
+  else {
+    window.localStorage.removeItem(TOKEN_KEY);
+    setAdminRole(null);
+    return;
+  }
   tokenListeners.forEach((listener) => listener());
 }
 
@@ -45,9 +62,27 @@ export class ApiError extends Error {
   }
 }
 
+function requestTimeoutMs() {
+  // Render free tier can take 30–90s to wake from sleep.
+  return /onrender\.com/i.test(API_URL) ? 90_000 : 20_000;
+}
+
+/** Fire-and-forget health check to warm a sleeping Render instance. */
+export function wakeApi() {
+  if (typeof window === "undefined") return;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), requestTimeoutMs());
+  void fetch(`${API_URL}/api/health`, {
+    signal: controller.signal,
+    cache: "no-store",
+  }).catch(() => {
+    /* warm-up only */
+  }).finally(() => window.clearTimeout(timeout));
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAdminToken();
-  const timeoutMs = 15_000;
+  const timeoutMs = requestTimeoutMs();
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   const parentSignal = init?.signal;
@@ -87,7 +122,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return response.json() as Promise<T>;
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new ApiError("Request timed out — is the API running?", 408);
+      throw new ApiError(
+        /onrender\.com/i.test(API_URL)
+          ? "API is waking up (Render cold start). Wait ~1 minute and try again."
+          : "Request timed out — is the API running?",
+        408,
+      );
     }
     if (err instanceof TypeError) {
       throw new ApiError(
@@ -119,7 +159,7 @@ export type AdminBooking = {
   name: string;
   email: string;
   phone: string | null;
-  interest: "tour" | "homestay" | "both";
+  interest: "tour" | "homestay" | "both" | "package";
   selection: string | null;
   checkIn: string;
   checkOut: string;
@@ -132,12 +172,41 @@ export type AdminBooking = {
   pointsAwarded?: number | null;
   redemptionId?: string | null;
   discountUsd?: number | null;
+  hostItineraryNotes?: string | null;
+  guestShareToken?: string | null;
 };
+
+/** Booking target value for a stay is `homestay:<slug>`. */
+export function staySlugFromSelection(selection: string | null): string | null {
+  if (!selection) return null;
+  if (selection.startsWith("homestay:")) return selection.slice("homestay:".length) || null;
+  return null;
+}
+
+/** Homestay slugs blocked by a booking selection (direct stay or package combo). */
+export function homestaySlugsFromSelection(
+  selection: string | null,
+  packages: TravelPackage[],
+): string[] {
+  if (!selection) return [];
+  if (selection.startsWith("homestay:")) {
+    const slug = selection.slice("homestay:".length);
+    return slug ? [slug] : [];
+  }
+  if (selection.startsWith("package:")) {
+    const slug = selection.slice("package:".length);
+    const pkg = packages.find((item) => item.slug === slug);
+    if (!pkg) return [];
+    return pkg.items.filter((item) => item.kind === "homestay").map((item) => item.slug);
+  }
+  return [];
+}
 
 export type GuestProfile = {
   id: string;
   name: string;
   email: string;
+  phone?: string | null;
   emailVerified: boolean;
   pointsBalance: number;
   createdAt: string;
@@ -207,17 +276,52 @@ export type Homestay = {
   amenities: { en: string; my: string }[];
   tags: string[];
   hostNotes: { en: string; my: string };
+  gettingHere?: { en: string; my: string } | null;
+};
+
+export type TravelPackage = {
+  slug: string;
+  title: { en: string; my: string };
+  region: { en: string; my: string };
+  summary: { en: string; my: string };
+  pullQuote: { en: string; my: string };
+  nightsHint: number;
+  daysHint: number;
+  priceFromUsd: number;
+  image: string;
+  imageAlt: { en: string; my: string };
+  items: { kind: string; slug: string }[];
+  highlights: { en: string; my: string }[];
 };
 
 export function fetchAdminBookings() {
   return request<AdminBooking[]>("/api/admin/bookings");
 }
 
-export function updateBookingStatus(id: string, status: BookingStatus) {
+export function updateBookingStatus(
+  id: string,
+  status: BookingStatus,
+  hostItineraryNotes?: string,
+) {
   return request<AdminBooking>(`/api/admin/bookings/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, hostItineraryNotes }),
   });
+}
+
+export function createBookingGuestShare(id: string) {
+  return request<{ token: string; path: string }>(
+    `/api/admin/bookings/${encodeURIComponent(id)}/guest-share`,
+    { method: "POST", body: "{}" },
+  );
+}
+
+export function getGuestSiteUrl() {
+  const raw =
+    process.env.NEXT_PUBLIC_GUEST_SITE_URL?.replace(/\/$/, "") ??
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
+    "http://localhost:3847";
+  return raw;
 }
 
 export function deleteBooking(id: string) {
@@ -241,6 +345,7 @@ export function fetchAdminHealth() {
     ok: boolean;
     tours: number;
     homestays: number;
+    packages: number;
     bookings: number;
     tripPlans: number;
     aiConfigured: boolean;
@@ -333,6 +438,24 @@ export function fetchTours() {
 
 export function fetchHomestays() {
   return request<Homestay[]>("/api/homestays");
+}
+
+export function fetchPackages() {
+  return request<TravelPackage[]>("/api/packages");
+}
+
+export function upsertPackage(travelPackage: TravelPackage) {
+  return request<TravelPackage>(
+    `/api/admin/catalog/packages/${encodeURIComponent(travelPackage.slug)}`,
+    { method: "PUT", body: JSON.stringify(travelPackage) },
+  );
+}
+
+export function deletePackage(slug: string) {
+  return request<{ ok: true }>(
+    `/api/admin/catalog/packages/${encodeURIComponent(slug)}`,
+    { method: "DELETE" },
+  );
 }
 
 export function upsertTour(tour: Tour) {

@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent } from "react";
+import { FormEvent, useEffect } from "react";
 import { CheckCircle2, Inbox, Loader2, Sparkles } from "lucide-react";
+import { wakeApi } from "@/lib/api";
 
 export function LoginScreen({
   password,
@@ -16,6 +17,10 @@ export function LoginScreen({
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
+  useEffect(() => {
+    wakeApi();
+  }, []);
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
       <aside className="relative hidden overflow-hidden bg-[var(--jade-deep)] px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between">
@@ -85,7 +90,8 @@ export function LoginScreen({
             Sign in
           </h1>
           <p className="mt-2 text-sm text-[var(--ink-soft)]">
-            Use the admin password from your backend environment.
+            Use the admin password from your backend environment. First login after idle
+            may take up to a minute while the API wakes on Render.
           </p>
 
           <form onSubmit={onSubmit} className="mt-8 space-y-4">
