@@ -8,7 +8,11 @@ export const adminCopy = {
   statusUpdateFailed: "Could not update status",
   deleteInquiryFailed: "Could not delete inquiry",
   loginFailed: "Login failed",
+  wakingApi:
+    "Waking API on Render… first load after idle can take up to a minute.",
+  signingIn: "Signing in…",
   loadingConsole: "Loading console…",
+  loadingConsoleWaking: "Waking API, then loading console…",
   searchInquiries: "Search guests, email, stay…",
   searchInquiriesAria: "Search inquiries",
   hostNotesPlaceholder: "Check-in time, pier meeting point, packing tips…",

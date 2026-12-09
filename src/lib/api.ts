@@ -62,25 +62,102 @@ export class ApiError extends Error {
   }
 }
 
+export function isRenderHostedApi() {
+  return /onrender\.com/i.test(API_URL);
+}
+
 function requestTimeoutMs() {
   // Render free tier can take 30–90s to wake from sleep.
-  return /onrender\.com/i.test(API_URL) ? 90_000 : 20_000;
+  return isRenderHostedApi() ? 90_000 : 20_000;
+}
+
+function coldStartMessage() {
+  return "API is waking on Render (cold start). This can take up to a minute — try again if it fails.";
+}
+
+let wakePromise: Promise<void> | null = null;
+let wakeReadyUntil = 0;
+
+function clearWakeCache() {
+  wakePromise = null;
+  wakeReadyUntil = 0;
+}
+
+function shouldRetryAfterWake(err: unknown) {
+  if (err instanceof ApiError) {
+    return err.status === 408 || err.status === 0 || err.status === 502 || err.status === 503;
+  }
+  return err instanceof TypeError;
+}
+
+/**
+ * Wait until /api/health succeeds. Dedupes concurrent callers and caches success briefly
+ * so login + dashboard load do not stampede a sleeping Render instance.
+ */
+export async function ensureApiAwake(signal?: AbortSignal): Promise<void> {
+  if (typeof window === "undefined" || !isRenderHostedApi()) return;
+  if (Date.now() < wakeReadyUntil) return;
+
+  if (!wakePromise) {
+    wakePromise = (async () => {
+      const deadline = Date.now() + requestTimeoutMs();
+      let attempt = 0;
+      while (Date.now() < deadline) {
+        if (signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        attempt += 1;
+        const controller = new AbortController();
+        const remaining = deadline - Date.now();
+        const attemptMs = Math.min(35_000, remaining);
+        if (attemptMs <= 0) break;
+        const timeout = window.setTimeout(() => controller.abort(), attemptMs);
+        if (signal) {
+          signal.addEventListener("abort", () => controller.abort(), { once: true });
+        }
+        try {
+          const response = await fetch(`${API_URL}/api/health`, {
+            signal: controller.signal,
+            cache: "no-store",
+          });
+          if (response.ok) {
+            wakeReadyUntil = Date.now() + 120_000;
+            return;
+          }
+        } catch {
+          /* retry */
+        } finally {
+          window.clearTimeout(timeout);
+        }
+        const backoff = Math.min(1_500 * attempt, 5_000);
+        await new Promise<void>((resolve) => window.setTimeout(resolve, backoff));
+      }
+      throw new ApiError(coldStartMessage(), 408);
+    })().finally(() => {
+      wakePromise = null;
+    });
+  }
+
+  try {
+    await wakePromise;
+  } catch (err) {
+    clearWakeCache();
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError(coldStartMessage(), 408);
+    }
+    throw err;
+  }
 }
 
 /** Fire-and-forget health check to warm a sleeping Render instance. */
 export function wakeApi() {
   if (typeof window === "undefined") return;
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), requestTimeoutMs());
-  void fetch(`${API_URL}/api/health`, {
-    signal: controller.signal,
-    cache: "no-store",
-  }).catch(() => {
+  void ensureApiAwake().catch(() => {
     /* warm-up only */
-  }).finally(() => window.clearTimeout(timeout));
+  });
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAdminToken();
   const timeoutMs = requestTimeoutMs();
   const controller = new AbortController();
@@ -123,9 +200,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiError(
-        /onrender\.com/i.test(API_URL)
-          ? "API is waking up (Render cold start). Wait ~1 minute and try again."
-          : "Request timed out — is the API running?",
+        isRenderHostedApi() ? coldStartMessage() : "Request timed out — is the API running?",
         408,
       );
     }
@@ -141,7 +216,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
-export function adminLogin(password: string, email?: string) {
+async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
+  try {
+    return await requestOnce<T>(path, init);
+  } catch (err) {
+    if (!retried && isRenderHostedApi() && shouldRetryAfterWake(err)) {
+      clearWakeCache();
+      await ensureApiAwake(init?.signal ?? undefined);
+      return request<T>(path, init, true);
+    }
+    throw err;
+  }
+}
+
+export async function adminLogin(password: string, email?: string) {
+  await ensureApiAwake();
   return request<{ ok: true; token: string; role: string; email: string }>(
     "/api/admin/login",
     {

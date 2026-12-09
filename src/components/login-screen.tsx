@@ -8,12 +8,14 @@ export function LoginScreen({
   password,
   error,
   loading,
+  statusHint,
   onPasswordChange,
   onSubmit,
 }: {
   password: string;
   error: string | null;
   loading: boolean;
+  statusHint?: string | null;
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
@@ -111,9 +113,14 @@ export function LoginScreen({
                 {error}
               </p>
             ) : null}
+            {loading && statusHint ? (
+              <p className="text-sm text-[var(--ink-soft)]" role="status">
+                {statusHint}
+              </p>
+            ) : null}
             <button type="submit" disabled={loading} className="admin-btn admin-btn-primary w-full">
               {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-              {loading ? "Signing in…" : "Open console"}
+              {loading ? statusHint ?? "Signing in…" : "Open console"}
             </button>
           </form>
         </div>

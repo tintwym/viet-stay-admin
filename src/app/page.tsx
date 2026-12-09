@@ -19,6 +19,8 @@ import {
 import {
   ApiError,
   adminLogin,
+  ensureApiAwake,
+  isRenderHostedApi,
   deleteBooking,
   fetchAdminBookings,
   fetchAdminGuests,
@@ -80,6 +82,8 @@ export default function AdminHomePage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [loginStatusHint, setLoginStatusHint] = useState<string | null>(null);
+  const [consoleStatusHint, setConsoleStatusHint] = useState<string | null>(null);
 
   function resetSession() {
     setBookings([]);
@@ -137,6 +141,22 @@ export default function AdminHomePage() {
     setLoading(true);
 
     const load = async () => {
+      setConsoleStatusHint(
+        isRenderHostedApi() ? adminCopy.loadingConsoleWaking : adminCopy.loadingConsole,
+      );
+      if (isRenderHostedApi()) {
+        try {
+          await ensureApiAwake();
+        } catch (err) {
+          if (!active) return;
+          setError(err instanceof Error ? err.message : adminCopy.loginFailed);
+          setLoading(false);
+          setConsoleStatusHint(null);
+          return;
+        }
+      }
+      setConsoleStatusHint(adminCopy.loadingConsole);
+
       const results = await Promise.allSettled([
         fetchAdminHealth(),
         fetchAdminBookings(),
@@ -211,7 +231,10 @@ export default function AdminHomePage() {
     };
 
     void load().finally(() => {
-      if (active) setLoading(false);
+      if (active) {
+        setLoading(false);
+        setConsoleStatusHint(null);
+      }
     });
 
     return () => {
@@ -251,15 +274,22 @@ export default function AdminHomePage() {
     event.preventDefault();
     setError(null);
     setLoading(true);
+    setLoginStatusHint(isRenderHostedApi() ? adminCopy.wakingApi : adminCopy.signingIn);
     try {
+      if (isRenderHostedApi()) {
+        await ensureApiAwake();
+      }
+      setLoginStatusHint(adminCopy.signingIn);
       const result = await adminLogin(password);
       setPassword("");
       setAdminRole(result.role);
       setAdminToken(result.token);
+      setLoginStatusHint(null);
       // Dashboard fetch effect owns loading once token is set.
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : adminCopy.loginFailed);
       setLoading(false);
+      setLoginStatusHint(null);
     }
   }
 
@@ -310,6 +340,7 @@ export default function AdminHomePage() {
         password={password}
         error={error}
         loading={loading}
+        statusHint={loginStatusHint}
         onPasswordChange={setPassword}
         onSubmit={onLogin}
       />
@@ -371,7 +402,7 @@ export default function AdminHomePage() {
             <img src="/brand/mark.png" alt="" width={48} height={48} className="opacity-80" />
             <span className="inline-flex items-center gap-2">
               <Loader2 className="size-4 animate-spin" aria-hidden />
-              {adminCopy.loadingConsole}
+              {consoleStatusHint ?? adminCopy.loadingConsole}
             </span>
           </div>
         ) : (
