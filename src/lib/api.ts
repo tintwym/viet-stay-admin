@@ -4,6 +4,9 @@ const API_URL =
 
 const TOKEN_KEY = "anviet-admin-token";
 const ROLE_KEY = "anviet-admin-role";
+const EMAIL_KEY = "anviet-admin-email";
+
+export type ReplyChannel = "email" | "whatsapp" | "mark";
 
 export function getApiUrl() {
   return API_URL;
@@ -35,12 +38,25 @@ export function setAdminRole(role: string | null) {
   tokenListeners.forEach((listener) => listener());
 }
 
+export function getAdminEmail() {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(EMAIL_KEY);
+}
+
+export function setAdminEmail(email: string | null) {
+  if (typeof window === "undefined") return;
+  if (email) window.localStorage.setItem(EMAIL_KEY, email);
+  else window.localStorage.removeItem(EMAIL_KEY);
+  tokenListeners.forEach((listener) => listener());
+}
+
 export function setAdminToken(token: string | null) {
   if (typeof window === "undefined") return;
   if (token) window.localStorage.setItem(TOKEN_KEY, token);
   else {
     window.localStorage.removeItem(TOKEN_KEY);
     setAdminRole(null);
+    setAdminEmail(null);
     return;
   }
   tokenListeners.forEach((listener) => listener());
@@ -263,6 +279,8 @@ export type AdminBooking = {
   discountUsd?: number | null;
   hostItineraryNotes?: string | null;
   guestShareToken?: string | null;
+  repliedAt?: string | null;
+  replyChannel?: ReplyChannel | string | null;
 };
 
 /** Booking target value for a stay is `homestay:<slug>`. */
@@ -391,10 +409,11 @@ export function updateBookingStatus(
   id: string,
   status: BookingStatus,
   hostItineraryNotes?: string,
+  replyChannel?: ReplyChannel,
 ) {
   return request<AdminBooking>(`/api/admin/bookings/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    body: JSON.stringify({ status, hostItineraryNotes }),
+    body: JSON.stringify({ status, hostItineraryNotes, replyChannel }),
   });
 }
 
@@ -572,4 +591,19 @@ export function deleteHomestay(slug: string) {
     `/api/admin/catalog/homestays/${encodeURIComponent(slug)}`,
     { method: "DELETE" },
   );
+}
+
+export type AdminAuditEntry = {
+  id: string;
+  adminEmail: string;
+  adminRole: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  detail: string | null;
+  createdAt: string;
+};
+
+export function fetchAdminAuditLog(limit = 50) {
+  return request<AdminAuditEntry[]>(`/api/admin/audit-log?limit=${limit}`);
 }

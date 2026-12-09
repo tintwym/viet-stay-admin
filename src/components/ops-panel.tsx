@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
 import { PackageEditor } from "@/components/package-editor";
 import {
@@ -20,7 +21,12 @@ import {
   type Tour,
   type TravelPackage,
 } from "@/lib/api";
-import { WEEKDAY_LABELS, buildMonthGrid, dayInNightRange } from "@/lib/calendar";
+import {
+  WEEKDAY_LABELS,
+  buildMonthGrid,
+  buildNextDays,
+  dayInNightRange,
+} from "@/lib/calendar";
 import { statusOf } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
 
@@ -32,6 +38,16 @@ type CatalogDraft =
 
 type StayCalendarFilter = "all" | string;
 
+function duplicatePackageSlug(source: string, taken: Set<string>) {
+  let candidate = `${source}-copy`;
+  let n = 2;
+  while (taken.has(candidate)) {
+    candidate = `${source}-copy-${n}`;
+    n += 1;
+  }
+  return candidate;
+}
+
 export function OpsPanel({
   blocks,
   bookings,
@@ -39,8 +55,10 @@ export function OpsPanel({
   stays,
   packages,
   admins,
+  labels,
   readOnly = false,
   onChanged,
+  onOpenInquiry,
 }: {
   blocks: CalendarBlock[];
   bookings: AdminBooking[];
@@ -48,8 +66,10 @@ export function OpsPanel({
   stays: Homestay[];
   packages: TravelPackage[];
   admins: AdminUser[];
+  labels: Record<string, string>;
   readOnly?: boolean;
   onChanged: () => void;
+  onOpenInquiry?: (id: string) => void;
 }) {
   const stayOptions = useMemo(() => stays.map((stay) => stay.slug), [stays]);
   const now = new Date();
@@ -81,6 +101,10 @@ export function OpsPanel({
       }),
     [viewYear, viewMonth],
   );
+
+  const tourSlugs = useMemo(() => tours.map((tour) => tour.slug), [tours]);
+  const staySlugs = useMemo(() => stays.map((stay) => stay.slug), [stays]);
+  const packageSlugs = useMemo(() => new Set(packages.map((pkg) => pkg.slug)), [packages]);
 
   const calendarEventsByDay = useMemo(() => {
     const slugFilter =
@@ -121,6 +145,56 @@ export function OpsPanel({
     }
     return map;
   }, [blocks, confirmedStays, monthDays, packages, stayCalendarFilter]);
+
+  const next14Days = useMemo(() => buildNextDays(14), []);
+
+  const next14Summaries = useMemo(() => {
+    const slugFilter =
+      stayCalendarFilter === "all" ? null : stayCalendarFilter;
+    const visibleBlocks = blocks.filter(
+      (block) => slugFilter == null || block.slug === slugFilter,
+    );
+    const visibleBookings = confirmedStays.filter((item) => {
+      const slugs = homestaySlugsFromSelection(item.selection, packages);
+      return slugFilter == null || slugs.includes(slugFilter);
+    });
+    return next14Days.map((day) => {
+      let blockCount = 0;
+      let bookingCount = 0;
+      for (const block of visibleBlocks) {
+        if (dayInNightRange(day.iso, block.start, block.end)) blockCount += 1;
+      }
+      for (const booking of visibleBookings) {
+        if (dayInNightRange(day.iso, booking.checkIn, booking.checkOut)) bookingCount += 1;
+      }
+      return { ...day, blockCount, bookingCount };
+    });
+  }, [blocks, confirmedStays, next14Days, packages, stayCalendarFilter]);
+
+  const selectedDayEvents = useMemo(() => {
+    if (!selectedDay) return { blocks: [] as CalendarBlock[], bookings: [] as AdminBooking[] };
+    return calendarEventsByDay.get(selectedDay) ?? { blocks: [], bookings: [] };
+  }, [calendarEventsByDay, selectedDay]);
+
+  const selectedDayLabel = useMemo(() => {
+    if (!selectedDay) return "";
+    const fromMonth = monthDays.find((day) => day.iso === selectedDay);
+    if (fromMonth) {
+      return new Date(selectedDay).toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      });
+    }
+    return (
+      next14Days.find((day) => day.iso === selectedDay)?.label ??
+      new Date(selectedDay).toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      })
+    );
+  }, [monthDays, next14Days, selectedDay]);
 
   function shiftMonth(delta: number) {
     const next = new Date(viewYear, viewMonth + delta, 1);
@@ -251,7 +325,8 @@ export function OpsPanel({
           Manual unavailable ranges for a stay (on top of confirmed inquiries).
         </p>
 
-        <div className="mt-4 rounded-xl border border-[var(--line)] bg-white/50 p-4">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+        <div className="rounded-xl border border-[var(--line)] bg-white/50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
@@ -369,17 +444,64 @@ export function OpsPanel({
           </div>
           {selectedDay ? (
             <p className="mt-2 text-xs text-[var(--ink-soft)]">
-              Selected {selectedDay} — dates prefilled in the block form below.
+              Selected {selectedDay} — open the day panel for details; block form prefilled below.
             </p>
           ) : (
             <p className="mt-2 text-xs text-[var(--ink-soft)]">
-              Click a day to prefill a new manual block. Nights use check-out as departure (same
+              Click a day for blocks and confirmed stays. Nights use check-out as departure (same
               as public availability).
             </p>
           )}
         </div>
 
-        <fieldset disabled={readOnly} className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-5">
+        <div className="rounded-xl border border-[var(--line)] bg-white/50 p-4 lg:sticky lg:top-24 lg:self-start">
+          <p className="font-medium text-[var(--ink)]">{adminCopy.calendarNext14}</p>
+          <p className="mt-1 text-xs text-[var(--ink-soft)]">{adminCopy.calendarNext14Hint}</p>
+          <ul className="mt-3 max-h-[22rem] space-y-1 overflow-y-auto">
+            {next14Summaries.map((day) => {
+              const busy = day.blockCount + day.bookingCount;
+              return (
+                <li key={day.iso}>
+                  <button
+                    type="button"
+                    onClick={() => onCalendarDayClick(day.iso)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition hover:bg-[var(--mist)] ${
+                      selectedDay === day.iso
+                        ? "bg-[color-mix(in_oklab,var(--jade)_12%,white)]"
+                        : ""
+                    }`}
+                  >
+                    <span className="text-[var(--ink)]">{day.label}</span>
+                    <span className="shrink-0 text-xs text-[var(--ink-soft)]">
+                      {busy === 0
+                        ? "—"
+                        : `${day.blockCount ? `B${day.blockCount}` : ""}${
+                            day.blockCount && day.bookingCount ? " · " : ""
+                          }${day.bookingCount ? `S${day.bookingCount}` : ""}`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        </div>
+
+        <CalendarDayPanel
+          dayIso={selectedDay}
+          dayLabel={selectedDayLabel}
+          blocks={selectedDayEvents.blocks}
+          bookings={selectedDayEvents.bookings}
+          labels={labels}
+          onClose={() => setSelectedDay(null)}
+          onSelectBooking={onOpenInquiry}
+        />
+
+        <fieldset
+          disabled={readOnly}
+          title={readOnly ? adminCopy.viewerControlHint : undefined}
+          className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-5"
+        >
         <form
           onSubmit={(event) => void onBlock(event)}
           className="contents"
@@ -556,6 +678,20 @@ export function OpsPanel({
               label: pkg.title.en,
               meta: `$${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
               onEdit: () => setCatalogDraft({ kind: "package", item: pkg }),
+              onDuplicate: () => {
+                const slug = duplicatePackageSlug(pkg.slug, packageSlugs);
+                setCatalogDraft({
+                  kind: "package",
+                  item: {
+                    ...pkg,
+                    slug,
+                    title: {
+                      en: `${pkg.title.en} (copy)`,
+                      my: pkg.title.my,
+                    },
+                  },
+                });
+              },
               onDelete: () => void removeCatalog("package", pkg.slug),
             }))}
           />
@@ -566,7 +702,11 @@ export function OpsPanel({
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           Admin users
         </h2>
-        <fieldset disabled={readOnly} className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-4">
+        <fieldset
+          disabled={readOnly}
+          title={readOnly ? adminCopy.viewerControlHint : undefined}
+          className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-4"
+        >
         <form onSubmit={(event) => void onAdmin(event)} className="contents">
           <input
             type="email"
@@ -623,8 +763,22 @@ export function OpsPanel({
       {catalogDraft?.kind === "package" ? (
         <PackageEditor
           initial={catalogDraft.item}
+          tourSlugs={tourSlugs}
+          staySlugs={staySlugs}
+          existingSlugs={packages.map((pkg) => pkg.slug)}
           onClose={() => setCatalogDraft(null)}
           onSaved={onChanged}
+          onDuplicate={(source) => {
+            const slug = duplicatePackageSlug(source.slug, packageSlugs);
+            setCatalogDraft({
+              kind: "package",
+              item: {
+                ...source,
+                slug,
+                title: { en: `${source.title.en} (copy)`, my: source.title.my },
+              },
+            });
+          }}
         />
       ) : null}
       {catalogDraft && catalogDraft.kind !== "package" ? (
@@ -651,6 +805,7 @@ function CatalogList({
     label: string;
     meta: string;
     onEdit: () => void;
+    onDuplicate?: () => void;
     onDelete: () => void;
   }[];
 }) {
@@ -674,6 +829,16 @@ function CatalogList({
             >
               Edit
             </button>
+            {row.onDuplicate ? (
+              <button
+                type="button"
+                className="text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                disabled={readOnly}
+                onClick={row.onDuplicate}
+              >
+                {adminCopy.duplicatePackage}
+              </button>
+            ) : null}
             <button
               type="button"
               className="text-xs font-medium text-red-700"

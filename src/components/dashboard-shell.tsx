@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { NotificationCenter } from "@/components/notification-center";
+import type { AdminBooking } from "@/lib/api";
 import {
   CalendarRange,
   Inbox,
@@ -26,6 +28,11 @@ const SECTION_TITLE: Record<DashboardSection, string> = {
   ops: "Catalog & ops",
 };
 
+function roleLabel(role: string | null) {
+  if (!role) return "Host";
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 export function DashboardShell({
   section,
   onSectionChange,
@@ -33,6 +40,9 @@ export function DashboardShell({
   onLogout,
   refreshing,
   system,
+  session,
+  bookings = [],
+  onOpenInquiry,
   children,
 }: {
   section: DashboardSection;
@@ -41,6 +51,9 @@ export function DashboardShell({
   onLogout: () => void;
   refreshing: boolean;
   system: { gemini: boolean; database: boolean; telegram: boolean; email: boolean };
+  session?: { email: string | null; role: string | null };
+  bookings?: AdminBooking[];
+  onOpenInquiry?: (id: string) => void;
   children: ReactNode;
 }) {
   const items: { id: DashboardSection; label: string; icon: ReactNode }[] = [
@@ -57,6 +70,9 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[15.75rem_minmax(0,1fr)]">
+      {refreshing ? (
+        <div className="admin-refresh-bar" role="progressbar" aria-label="Refreshing data" />
+      ) : null}
       <aside className="relative border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--rail)_92%,black)] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r lg:border-white/10">
         <div
           className="pointer-events-none absolute inset-0 opacity-80"
@@ -123,6 +139,18 @@ export function DashboardShell({
           })}
         </nav>
 
+        {session?.email || session?.role ? (
+          <div className="relative hidden border-t border-white/10 px-5 py-4 lg:block">
+            <p className="text-[10px] tracking-[0.14em] text-white/40 uppercase">Signed in</p>
+            <p className="mt-2 truncate text-sm text-white/90">{session.email ?? "Admin"}</p>
+            {session.role ? (
+              <span className="mt-2 inline-flex rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/85 uppercase">
+                {roleLabel(session.role)}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="relative mt-auto hidden border-t border-white/10 px-5 py-5 lg:block">
           <p className="text-[10px] tracking-[0.14em] text-white/40 uppercase">System</p>
           <dl className="mt-3 space-y-2 text-xs text-white/70">
@@ -176,7 +204,20 @@ export function DashboardShell({
                 {SECTION_TITLE[section]}
               </h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {onOpenInquiry ? (
+                <NotificationCenter bookings={bookings} onOpenInquiry={onOpenInquiry} />
+              ) : null}
+              {session?.email || session?.role ? (
+                <div className="flex max-w-[min(100%,14rem)] items-center gap-2 rounded-full border border-[var(--line)] bg-white/80 px-3 py-1.5 text-xs">
+                  <span className="truncate text-[var(--ink)]">{session.email ?? "Admin"}</span>
+                  {session.role ? (
+                    <span className="shrink-0 rounded-full bg-[var(--mist-deep)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-soft)] uppercase">
+                      {roleLabel(session.role)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="hidden items-center gap-1.5 sm:flex">
                 {(
                   [

@@ -43,6 +43,19 @@ export const adminCopy = {
     `$${priceUsd} · ${maxGuests} guests`,
   viewerReadOnly:
     "Signed in as viewer — changes are disabled. Contact an owner for edit access.",
+  viewerControlHint: "Viewer role — editing is disabled",
+  markAsReplied: "Mark as replied",
+  guestQuoteSection: "Guest quote link",
+  guestQuoteCreated: "Link ready — share or copy below",
+  guestQuoteNotCreated: "No link yet — create one to share a read-only quote page",
+  activityNew: (age: string) => `New · ${age}`,
+  activityReplied: (channel: string, age: string) => `Replied ${channel} · ${age}`,
+  activityUpdated: (age: string) => `Updated · ${age}`,
+  replyChannelLabel: {
+    email: "via email",
+    whatsapp: "via WhatsApp",
+    mark: "manually",
+  } as Record<string, string>,
   alertsOff:
     "Alert channels are off. New inquiries only appear here until Telegram or email env vars are configured.",
   needsAttention: "Needs attention",
@@ -54,6 +67,58 @@ export const adminCopy = {
   viewAll: "View all →",
   aiTripPlans: "AI trip plans",
   aiTripPlansHint: "Plans generated from the public AI planner",
+  planDetailAria: "Trip plan detail",
+  planEstimateLabel: "Estimated total",
+  planItinerarySection: "Itinerary",
+  planGuestNotes: "Planner notes",
+  planLinksSection: "Related records",
+  viewGuestAccount: (id: string) => `Guest account · ${id}`,
+  viewInquiry: (id: string) => `Inquiry · ${id}`,
+  viewGuestProfile: "View guest profile",
+  guestInquiries: (n: number) =>
+    n === 1 ? "1 related inquiry" : `${n} related inquiries`,
+  openGuestInquiries: "View inquiries",
+  matchGuestNone: "No guest account matches this email yet",
+  calendarDayTitle: (label: string) => `Ops · ${label}`,
+  calendarDayEmpty: "No blocks or confirmed stays on this night.",
+  calendarBlocksHeading: (n: number) =>
+    n === 1 ? "1 manual block" : `${n} manual blocks`,
+  calendarStaysHeading: (n: number) =>
+    n === 1 ? "1 confirmed stay" : `${n} confirmed stays`,
+  calendarNext14: "Next 14 days",
+  calendarNext14Hint: "Tap a day for blocks and confirmed stays",
+  calendarOpenDay: "Open day",
+  duplicatePackage: "Duplicate",
+  packageUnknownSlug: (slug: string) => `Unknown slug “${slug}” — pick from catalog or fix before save`,
+  removePackageItem: "Remove",
+  funnelTitle: "30-day inquiry funnel",
+  funnelHint: "Counts from inquiries created in the last ~30 days.",
+  funnelInquiries: "Inquiries",
+  funnelReplied: "Replied+",
+  funnelConfirmed: "Confirmed+",
+  funnelClosed: "Closed",
+  funnelConversion: (pct: number) => `${pct}% of inquiries`,
+  funnelAvgNights: (n: number) => `Avg ${n} nights`,
+  funnelTopStay: (label: string, count: number) =>
+    `Top pick: ${label} (${count})`,
+  notificationsTitle: "New since last visit",
+  notificationsEmpty: "You are caught up.",
+  notificationsMarkAll: "Mark all seen",
+  notificationsAria: (n: number) =>
+    n > 0 ? `${n} new inquiries` : "Notifications",
+  bulkSelected: (n: number) => `${n} selected`,
+  bulkMarkClosed: "Mark closed",
+  bulkMarkReplied: "Mark replied",
+  bulkConfirmClosed: (n: number) =>
+    `Mark ${n} inquiry${n === 1 ? "" : "ies"} as closed?`,
+  bulkConfirmReplied: (n: number) =>
+    `Mark ${n} inquiry${n === 1 ? "" : "ies"} as replied?`,
+  bulkBusy: "Updating…",
+  exportCsv: "Export CSV",
+  exportCsvSelected: "Export selected",
+  auditTitle: "Recent audit log",
+  auditHint: "Status changes, points, catalog saves, and calendar blocks.",
+  auditEmpty: "No admin mutations logged yet.",
 } as const;
 
 export type DashboardKpiItem = {

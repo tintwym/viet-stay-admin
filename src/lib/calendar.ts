@@ -37,3 +37,20 @@ export function buildMonthGrid(year: number, monthIndex: number): MonthDay[] {
 }
 
 export const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+export function buildNextDays(count: number): { iso: string; label: string }[] {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const days: { iso: string; label: string }[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const iso = isoDateLocal(date);
+    const label = date.toLocaleDateString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+    days.push({ iso, label });
+  }
+  return days;
+}

@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
-import { CalendarDays, Link2, Mail, MessageCircle, Phone, Users, X } from "lucide-react";
-import { createBookingGuestShare, getGuestSiteUrl } from "@/lib/api";
+import { useEffect, useId, useRef, useState } from "react";
+import { CalendarDays, Check, Link2, Mail, MessageCircle, Phone, User, Users, X } from "lucide-react";
+import { createBookingGuestShare, getGuestSiteUrl, type ReplyChannel } from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
+  buildInquiryMailBody,
   formatDateRange,
   formatWhen,
   nightsBetween,
@@ -14,6 +15,9 @@ import {
 } from "@/lib/format";
 import { BOOKING_STATUSES, type AdminBooking, type BookingStatus } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function InquiryDrawer({
   inquiry,
@@ -24,6 +28,9 @@ export function InquiryDrawer({
   onClose,
   onStatusChange,
   onDelete,
+  onGuestShareCreated,
+  matchedGuestId,
+  onOpenGuest,
 }: {
   inquiry: AdminBooking | null;
   labels: Record<string, string>;
@@ -31,17 +38,83 @@ export function InquiryDrawer({
   saving: boolean;
   deleting?: boolean;
   onClose: () => void;
-  onStatusChange: (id: string, status: BookingStatus, hostItineraryNotes?: string) => void;
+  onStatusChange: (
+    id: string,
+    status: BookingStatus,
+    hostItineraryNotes?: string,
+    replyChannel?: ReplyChannel,
+  ) => void;
   onDelete?: (id: string) => void;
+  onGuestShareCreated?: (id: string, token: string) => void;
+  matchedGuestId?: string | null;
+  onOpenGuest?: (guestId: string) => void;
 }) {
   const open = inquiry != null;
   const [hostNotes, setHostNotes] = useState("");
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const viewerHint = adminCopy.viewerControlHint;
 
   useEffect(() => {
     setHostNotes(inquiry?.hostItineraryNotes ?? "");
     setShareNote(null);
   }, [inquiry?.id, inquiry?.hostItineraryNotes]);
+
+  useEffect(() => {
+    if (open) {
+      restoreFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const t = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+      return () => window.clearTimeout(t);
+    }
+    restoreFocusRef.current?.focus();
+    restoreFocusRef.current = null;
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const trapRoot = panelRef.current;
+    if (!trapRoot) return;
+    const root = trapRoot;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const nodes = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  const quoteUrl =
+    inquiry?.guestShareToken != null && inquiry.guestShareToken !== ""
+      ? `${getGuestSiteUrl()}/share/quote/${inquiry.guestShareToken}`
+      : null;
+
+  function recordChannel(channel: ReplyChannel) {
+    if (!inquiry || readOnly) return;
+    onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined, channel);
+  }
 
   return (
     <>
@@ -50,20 +123,26 @@ export function InquiryDrawer({
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={onClose}
-        aria-hidden={!open}
+        aria-hidden="true"
       />
       <aside
-        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] shadow-[-24px_0_60px_-28px_rgba(18,63,54,0.45)] transition-transform duration-200 ${
-          open ? "translate-x-0" : "translate-x-full"
-        }`}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         aria-hidden={!open}
-        aria-label={adminCopy.inquiryDetailAria}
+        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] shadow-[-24px_0_60px_-28px_rgba(18,63,54,0.45)] transition-transform duration-200 ${
+          open ? "translate-x-0" : "translate-x-full pointer-events-none"
+        }`}
       >
         {inquiry ? (
           <>
             <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-white/80 px-5 py-4 backdrop-blur">
               <div className="min-w-0">
-                <p className="font-[family-name:var(--font-display),serif] text-2xl text-[var(--jade-deep)]">
+                <p
+                  id={titleId}
+                  className="font-[family-name:var(--font-display),serif] text-2xl text-[var(--jade-deep)]"
+                >
                   {inquiry.name}
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-soft)]">
@@ -74,6 +153,7 @@ export function InquiryDrawer({
                 </div>
               </div>
               <button
+                ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
                 className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-soft)] hover:bg-[var(--mist)]"
@@ -84,11 +164,36 @@ export function InquiryDrawer({
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+              {statusOf(inquiry) !== "replied" &&
+              statusOf(inquiry) !== "confirmed" &&
+              statusOf(inquiry) !== "closed" ? (
+                <button
+                  type="button"
+                  disabled={saving || readOnly}
+                  title={readOnly ? viewerHint : undefined}
+                  aria-disabled={readOnly}
+                  onClick={() =>
+                    onStatusChange(
+                      inquiry.id,
+                      "replied",
+                      hostNotes.trim() || undefined,
+                      "mark",
+                    )
+                  }
+                  className="admin-btn admin-btn-ghost w-full border-[color-mix(in_oklab,var(--lagoon)_35%,transparent)] text-[var(--status-replied-fg)] disabled:opacity-60"
+                >
+                  <Check className="size-4" aria-hidden />
+                  {adminCopy.markAsReplied}
+                </button>
+              ) : null}
+
               <label className="block text-xs font-medium text-[var(--ink-soft)]">
                 {adminCopy.labelUpdateStatus}
                 <select
                   value={statusOf(inquiry)}
                   disabled={saving || readOnly}
+                  title={readOnly ? viewerHint : undefined}
+                  aria-disabled={readOnly}
                   onChange={(e) =>
                     onStatusChange(
                       inquiry.id,
@@ -105,6 +210,57 @@ export function InquiryDrawer({
                   ))}
                 </select>
               </label>
+
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
+                <p className="admin-meta">{adminCopy.guestQuoteSection}</p>
+                <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                  {quoteUrl ? adminCopy.guestQuoteCreated : adminCopy.guestQuoteNotCreated}
+                </p>
+                {quoteUrl ? (
+                  <p className="mt-2 break-all rounded-lg border border-[var(--line)] bg-white/90 px-3 py-2 font-mono text-[11px] text-[var(--ink)]">
+                    {quoteUrl}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-ghost mt-3 w-full"
+                  disabled={readOnly}
+                  title={readOnly ? viewerHint : undefined}
+                  aria-disabled={readOnly}
+                  onClick={() => {
+                    if (readOnly) return;
+                    void createBookingGuestShare(inquiry.id)
+                      .then((link) => {
+                        onGuestShareCreated?.(inquiry.id, link.token);
+                        const url = `${getGuestSiteUrl()}${link.path}`;
+                        return navigator.clipboard.writeText(url);
+                      })
+                      .then(() => setShareNote(adminCopy.shareQuoteCopied))
+                      .catch(() => setShareNote(adminCopy.shareQuoteFailed));
+                  }}
+                >
+                  <Link2 className="size-4" aria-hidden />
+                  {adminCopy.copyGuestQuoteLink}
+                </button>
+                {shareNote ? (
+                  <p className="mt-2 text-xs text-[var(--jade-deep)]" role="status">
+                    {shareNote}
+                  </p>
+                ) : null}
+              </div>
+
+              {onOpenGuest && matchedGuestId ? (
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-ghost w-full"
+                  onClick={() => onOpenGuest(matchedGuestId)}
+                >
+                  <User className="size-4" aria-hidden />
+                  {adminCopy.viewGuestProfile}
+                </button>
+              ) : onOpenGuest && inquiry.email ? (
+                <p className="text-xs text-[var(--ink-soft)]">{adminCopy.matchGuestNone}</p>
+              ) : null}
 
               <div className="grid gap-3">
                 <Fact
@@ -188,6 +344,7 @@ export function InquiryDrawer({
                   value={hostNotes}
                   disabled={saving || readOnly}
                   readOnly={readOnly}
+                  title={readOnly ? viewerHint : undefined}
                   onChange={(e) => setHostNotes(e.target.value)}
                   onBlur={() => {
                     if (readOnly) return;
@@ -198,32 +355,14 @@ export function InquiryDrawer({
                   placeholder={adminCopy.hostNotesPlaceholder}
                 />
               </label>
-              {shareNote ? (
-                <p className="text-xs text-[var(--jade-deep)]">{shareNote}</p>
-              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-2 border-t border-[var(--line)] bg-white/80 px-5 py-4 backdrop-blur">
-              <button
-                type="button"
-                className="admin-btn admin-btn-ghost w-full"
-                disabled={readOnly}
-                onClick={() => {
-                  if (readOnly) return;
-                  void createBookingGuestShare(inquiry.id)
-                    .then((link) => {
-                      const url = `${getGuestSiteUrl()}${link.path}`;
-                      return navigator.clipboard.writeText(url);
-                    })
-                    .then(() => setShareNote(adminCopy.shareQuoteCopied))
-                    .catch(() => setShareNote(adminCopy.shareQuoteFailed));
-                }}
-              >
-                <Link2 className="size-4" aria-hidden />
-                {adminCopy.copyGuestQuoteLink}
-              </button>
               <a
-                href={`mailto:${inquiry.email}?subject=${encodeURIComponent(adminCopy.mailSubjectInquiry)}`}
+                href={`mailto:${inquiry.email}?subject=${encodeURIComponent(adminCopy.mailSubjectInquiry)}&body=${encodeURIComponent(
+                  buildInquiryMailBody(inquiry, labels, hostNotes),
+                )}`}
+                onClick={() => recordChannel("email")}
                 className="admin-btn admin-btn-primary flex-1"
               >
                 <Mail className="size-4" aria-hidden />
@@ -234,6 +373,7 @@ export function InquiryDrawer({
                   href={whatsappHref(inquiry.phone)!}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() => recordChannel("whatsapp")}
                   className="admin-btn admin-btn-ghost flex-1"
                 >
                   <MessageCircle className="size-4" aria-hidden />
@@ -243,7 +383,8 @@ export function InquiryDrawer({
               {onDelete ? (
                 <button
                   type="button"
-                  disabled={deleting || saving}
+                  disabled={deleting || saving || readOnly}
+                  title={readOnly ? viewerHint : undefined}
                   className="admin-btn w-full border-red-200 bg-red-50 text-red-800 hover:bg-red-100 disabled:opacity-60"
                   onClick={() => {
                     if (window.confirm(adminCopy.deleteConfirm(inquiry.name))) {

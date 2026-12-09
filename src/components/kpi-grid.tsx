@@ -13,10 +13,10 @@ export function KpiGrid({ items }: { items: Kpi[] }) {
   return (
     <section className="admin-rise grid grid-cols-2 gap-3 xl:grid-cols-4">
       {items.map((item) => {
-        const className = `relative overflow-hidden rounded-[1.05rem] px-4 py-4 text-left transition ${
+        const className = `admin-kpi-tile relative overflow-hidden px-4 py-4 text-left transition ${
           item.active
             ? "bg-[color-mix(in_oklab,var(--jade)_10%,white)]"
-            : "bg-white/70 hover:bg-white"
+            : "hover:bg-[color-mix(in_oklab,var(--mist)_40%,white)]"
         } ${item.onClick ? "cursor-pointer" : ""}`;
 
         if (item.onClick) {

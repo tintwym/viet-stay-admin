@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { upsertPackage, type TravelPackage } from "@/lib/api";
+import { adminCopy } from "@/lib/ui-copy";
 
 type Localized = { en: string; my: string };
 
@@ -39,20 +40,41 @@ function parseLines(text: string): Localized[] {
 
 export function PackageEditor({
   initial,
+  tourSlugs = [],
+  staySlugs = [],
+  existingSlugs = [],
   onClose,
   onSaved,
+  onDuplicate,
 }: {
   initial: TravelPackage | null;
+  tourSlugs?: string[];
+  staySlugs?: string[];
+  existingSlugs?: string[];
   onClose: () => void;
   onSaved: () => void;
+  onDuplicate?: (source: TravelPackage) => void;
 }) {
-  const editing = initial != null;
+  const editing = Boolean(initial?.slug && existingSlugs.includes(initial.slug));
   const [pkg, setPkg] = useState<TravelPackage>(() => initial ?? emptyPackage());
   const [highlightsText, setHighlightsText] = useState(() =>
     (initial?.highlights ?? []).map((h) => `${h.en}||${h.my}`).join("\n"),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function slugOptions(kind: string) {
+    return kind === "homestay" ? staySlugs : tourSlugs;
+  }
+
+  function unknownSlugs(payload: TravelPackage) {
+    return payload.items.filter((item) => {
+      const slug = item.slug.trim();
+      if (!slug) return false;
+      const options = slugOptions(item.kind);
+      return options.length > 0 && !options.includes(slug);
+    });
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -63,6 +85,21 @@ export function PackageEditor({
       highlights: parseLines(highlightsText),
       items: pkg.items.filter((item) => item.slug.trim().length > 0),
     };
+    const bad = unknownSlugs(payload);
+    if (bad.length > 0) {
+      setError(adminCopy.packageUnknownSlug(bad[0]!.slug));
+      setBusy(false);
+      return;
+    }
+    if (
+      payload.slug &&
+      existingSlugs.includes(payload.slug) &&
+      (!initial || initial.slug !== payload.slug)
+    ) {
+      setError(`Slug “${payload.slug}” is already in use`);
+      setBusy(false);
+      return;
+    }
     try {
       await upsertPackage(payload);
       onSaved();
@@ -80,10 +117,19 @@ export function PackageEditor({
         onSubmit={(event) => void onSubmit(event)}
         className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--line)] bg-white shadow-xl"
       >
-        <div className="border-b border-[var(--line)] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
           <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
             {editing ? "Edit package" : "New package"}
           </h2>
+          {editing && initial != null && onDuplicate ? (
+            <button
+              type="button"
+              className="admin-btn admin-btn-ghost h-9 text-xs"
+              onClick={() => onDuplicate(initial)}
+            >
+              {adminCopy.duplicatePackage}
+            </button>
+          ) : null}
         </div>
         <div className="space-y-4 px-5 py-4">
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
@@ -163,8 +209,14 @@ export function PackageEditor({
           </div>
           <div className="space-y-2">
             <p className="text-xs font-medium text-[var(--ink-soft)]">Combo items</p>
-            {pkg.items.map((item, index) => (
-              <div key={index} className="grid gap-2 sm:grid-cols-[8rem_1fr]">
+            {pkg.items.map((item, index) => {
+              const options = slugOptions(item.kind);
+              const unknown =
+                item.slug.trim() &&
+                options.length > 0 &&
+                !options.includes(item.slug.trim());
+              return (
+              <div key={index} className="grid gap-2 sm:grid-cols-[8rem_1fr_auto]">
                 <select
                   className="admin-input"
                   value={item.kind}
@@ -172,7 +224,7 @@ export function PackageEditor({
                     setPkg((prev) => ({
                       ...prev,
                       items: prev.items.map((row, i) =>
-                        i === index ? { ...row, kind: event.target.value } : row,
+                        i === index ? { ...row, kind: event.target.value, slug: "" } : row,
                       ),
                     }))
                   }
@@ -180,21 +232,62 @@ export function PackageEditor({
                   <option value="tour">tour</option>
                   <option value="homestay">homestay</option>
                 </select>
-                <input
-                  className="admin-input"
-                  placeholder="slug"
-                  value={item.slug}
-                  onChange={(event) =>
+                {options.length > 0 ? (
+                  <select
+                    className="admin-input"
+                    value={item.slug}
+                    onChange={(event) =>
+                      setPkg((prev) => ({
+                        ...prev,
+                        items: prev.items.map((row, i) =>
+                          i === index ? { ...row, slug: event.target.value } : row,
+                        ),
+                      }))
+                    }
+                  >
+                    <option value="">Select slug</option>
+                    {options.map((slug) => (
+                      <option key={slug} value={slug}>
+                        {slug}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    className="admin-input"
+                    placeholder="slug"
+                    value={item.slug}
+                    onChange={(event) =>
+                      setPkg((prev) => ({
+                        ...prev,
+                        items: prev.items.map((row, i) =>
+                          i === index ? { ...row, slug: event.target.value } : row,
+                        ),
+                      }))
+                    }
+                  />
+                )}
+                <button
+                  type="button"
+                  className="text-xs font-medium text-red-700"
+                  disabled={pkg.items.length <= 1}
+                  onClick={() =>
                     setPkg((prev) => ({
                       ...prev,
-                      items: prev.items.map((row, i) =>
-                        i === index ? { ...row, slug: event.target.value } : row,
-                      ),
+                      items: prev.items.filter((_, i) => i !== index),
                     }))
                   }
-                />
+                >
+                  {adminCopy.removePackageItem}
+                </button>
+                {unknown ? (
+                  <p className="sm:col-span-3 text-xs text-red-700">
+                    {adminCopy.packageUnknownSlug(item.slug.trim())}
+                  </p>
+                ) : null}
               </div>
-            ))}
+              );
+            })}
             <button
               type="button"
               className="text-xs font-medium text-[var(--jade)]"

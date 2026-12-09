@@ -1,10 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BellOff, Loader2, Search } from "lucide-react";
 import { DashboardShell, type DashboardSection } from "@/components/dashboard-shell";
 import { GuestsPanel } from "@/components/guests-panel";
 import { InquiryDrawer } from "@/components/inquiry-drawer";
+import { PlanDrawer } from "@/components/plan-drawer";
+import { AuditLogPanel } from "@/components/audit-log-panel";
+import { FunnelPanel } from "@/components/funnel-panel";
 import { InquiryTable } from "@/components/inquiry-table";
 import { KpiGrid } from "@/components/kpi-grid";
 import { LoginScreen } from "@/components/login-screen";
@@ -28,18 +31,23 @@ import {
   fetchAdminRedemptions,
   fetchAdminTripPlans,
   fetchAdminUsers,
+  fetchAdminAuditLog,
   fetchBookingTargets,
   fetchCalendarBlocks,
   fetchHomestays,
   fetchPackages,
   fetchNotifyChannels,
   fetchTours,
+  getAdminEmail,
   getAdminRole,
   getAdminToken,
+  setAdminEmail,
   setAdminRole,
   setAdminToken,
   subscribeAdminToken,
   updateBookingStatus,
+  type ReplyChannel,
+  type AdminAuditEntry,
   type AdminBooking,
   type AdminUser,
   type BookingStatus,
@@ -50,6 +58,8 @@ import {
   type Tour,
   type TravelPackage,
 } from "@/lib/api";
+import { downloadCsv, inquiriesToCsv } from "@/lib/csv-export";
+import { markInquirySeen } from "@/lib/inquiry-notifications";
 
 type Health = Awaited<ReturnType<typeof fetchAdminHealth>>;
 type Channels = Awaited<ReturnType<typeof fetchNotifyChannels>>;
@@ -58,6 +68,7 @@ type Filter = BookingStatus | "all";
 export default function AdminHomePage() {
   const token = useSyncExternalStore(subscribeAdminToken, getAdminToken, () => null);
   const adminRole = useSyncExternalStore(subscribeAdminToken, getAdminRole, () => null);
+  const adminEmail = useSyncExternalStore(subscribeAdminToken, getAdminEmail, () => null);
   const readOnly = adminRole === "viewer";
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -74,13 +85,20 @@ export default function AdminHomePage() {
   const [stays, setStays] = useState<Homestay[]>([]);
   const [packages, setPackages] = useState<TravelPackage[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [auditLog, setAuditLog] = useState<AdminAuditEntry[]>([]);
+  const [selectedInquiryIds, setSelectedInquiryIds] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [section, setSection] = useState<DashboardSection>("overview");
   const [filter, setFilter] = useState<Filter>("new");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [highlightGuestId, setHighlightGuestId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedOnceRef = useRef(false);
   const [tick, setTick] = useState(0);
   const [loginStatusHint, setLoginStatusHint] = useState<string | null>(null);
   const [consoleStatusHint, setConsoleStatusHint] = useState<string | null>(null);
@@ -97,13 +115,19 @@ export default function AdminHomePage() {
     setStays([]);
     setPackages([]);
     setAdmins([]);
+    setAuditLog([]);
+    setSelectedInquiryIds(new Set());
     setLabels({});
     setSelectedId(null);
+    setSelectedPlanId(null);
+    setHighlightGuestId(null);
     setError(null);
     setLoading(false);
     setSection("overview");
     setFilter("new");
     setQuery("");
+    hasLoadedOnceRef.current = false;
+    setRefreshing(false);
   }
 
   if (token !== loadedFor) {
@@ -116,6 +140,7 @@ export default function AdminHomePage() {
 
   useEffect(() => {
     if (token) return;
+    hasLoadedOnceRef.current = false;
     // Clear dashboard data after logout/401 — do not touch login loading state.
     setBookings([]);
     setPlans([]);
@@ -128,8 +153,12 @@ export default function AdminHomePage() {
     setStays([]);
     setPackages([]);
     setAdmins([]);
+    setAuditLog([]);
+    setSelectedInquiryIds(new Set());
     setLabels({});
     setSelectedId(null);
+    setSelectedPlanId(null);
+    setHighlightGuestId(null);
     setSection("overview");
     setFilter("new");
     setQuery("");
@@ -138,7 +167,9 @@ export default function AdminHomePage() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    setLoading(true);
+    const isRefresh = hasLoadedOnceRef.current;
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
 
     const load = async () => {
       setConsoleStatusHint(
@@ -170,6 +201,7 @@ export default function AdminHomePage() {
         fetchHomestays(),
         fetchPackages(),
         fetchAdminUsers(),
+        fetchAdminAuditLog(40),
       ]);
       if (!active) return;
 
@@ -218,6 +250,7 @@ export default function AdminHomePage() {
       setStays(value(9, []));
       setPackages(value(10, []));
       setAdmins(value(11, []));
+      setAuditLog(value(12, []));
 
       if (failures.length > 0) {
         setError(
@@ -233,6 +266,8 @@ export default function AdminHomePage() {
     void load().finally(() => {
       if (active) {
         setLoading(false);
+        setRefreshing(false);
+        hasLoadedOnceRef.current = true;
         setConsoleStatusHint(null);
       }
     });
@@ -269,6 +304,27 @@ export default function AdminHomePage() {
   }, [bookings, filter, query]);
 
   const selected = bookings.find((item) => item.id === selectedId) ?? null;
+  const selectedPlan = plans.find((item) => item.id === selectedPlanId) ?? null;
+
+  const guestByEmail = useMemo(() => {
+    const map = new Map<string, string>();
+    guests.forEach((guest) => {
+      map.set(guest.email.trim().toLowerCase(), guest.id);
+    });
+    return map;
+  }, [guests]);
+
+  const matchedGuestForInquiry = useMemo(() => {
+    if (!selected) return null;
+    return guestByEmail.get(selected.email.trim().toLowerCase()) ?? null;
+  }, [guestByEmail, selected]);
+
+  const planRelatedInquiryIds = useMemo(() => {
+    if (!selectedPlan?.userId) return [];
+    return bookings
+      .filter((item) => item.userId === selectedPlan.userId)
+      .map((item) => item.id);
+  }, [bookings, selectedPlan?.userId]);
 
   async function onLogin(event: FormEvent) {
     event.preventDefault();
@@ -283,6 +339,7 @@ export default function AdminHomePage() {
       const result = await adminLogin(password);
       setPassword("");
       setAdminRole(result.role);
+      setAdminEmail(result.email);
       setAdminToken(result.token);
       setLoginStatusHint(null);
       // Dashboard fetch effect owns loading once token is set.
@@ -302,11 +359,12 @@ export default function AdminHomePage() {
     id: string,
     status: BookingStatus,
     hostItineraryNotes?: string,
+    replyChannel?: ReplyChannel,
   ) {
     setSavingId(id);
     setError(null);
     try {
-      const updated = await updateBookingStatus(id, status, hostItineraryNotes);
+      const updated = await updateBookingStatus(id, status, hostItineraryNotes, replyChannel);
       setBookings((prev) => prev.map((item) => (item.id === id ? updated : item)));
     } catch (err) {
       setError(err instanceof Error ? err.message : adminCopy.statusUpdateFailed);
@@ -332,6 +390,94 @@ export default function AdminHomePage() {
   function openInquiries(nextFilter: Filter = "new") {
     setFilter(nextFilter);
     setSection("inquiries");
+  }
+
+  function openGuestForUserId(userId: string) {
+    setHighlightGuestId(userId);
+    setSection("guests");
+    setSelectedPlanId(null);
+  }
+
+  function openGuestFromInquiry(guestId: string) {
+    setSelectedId(null);
+    openGuestForUserId(guestId);
+  }
+
+  function openInquiriesForEmail(email: string) {
+    setSection("inquiries");
+    setFilter("all");
+    setQuery(email.trim());
+    setSelectedId(null);
+    setSelectedPlanId(null);
+  }
+
+  function openInquiryById(id: string) {
+    setSection("inquiries");
+    setFilter("all");
+    setQuery("");
+    setSelectedId(id);
+    setSelectedPlanId(null);
+  }
+
+  function selectInquiry(id: string) {
+    markInquirySeen(id);
+    setSelectedId(id);
+    setSelectedPlanId(null);
+  }
+
+  function toggleInquirySelect(id: string) {
+    setSelectedInquiryIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleInquirySelectAll(ids: string[], checked: boolean) {
+    setSelectedInquiryIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  async function bulkSetStatus(status: BookingStatus) {
+    if (readOnly || selectedInquiryIds.size === 0) return;
+    const ids = [...selectedInquiryIds];
+    const confirm =
+      status === "closed"
+        ? adminCopy.bulkConfirmClosed(ids.length)
+        : adminCopy.bulkConfirmReplied(ids.length);
+    if (!window.confirm(confirm)) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      const updates = await Promise.all(
+        ids.map((id) => updateBookingStatus(id, status, undefined, status === "replied" ? "mark" : undefined)),
+      );
+      const byId = new Map(updates.map((item) => [item.id, item]));
+      setBookings((prev) => prev.map((item) => byId.get(item.id) ?? item));
+      setSelectedInquiryIds(new Set());
+      setTick((n) => n + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : adminCopy.statusUpdateFailed);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  function exportInquiriesCsv(rows: AdminBooking[], suffix: string) {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadCsv(`anviet-inquiries-${suffix}-${stamp}.csv`, inquiriesToCsv(rows, labels));
+  }
+
+  function selectPlan(id: string) {
+    setSelectedPlanId(id);
+    setSelectedId(null);
   }
 
   if (!token) {
@@ -361,18 +507,18 @@ export default function AdminHomePage() {
       <DashboardShell
         section={section}
         onSectionChange={setSection}
-        onRefresh={() => {
-          setLoading(true);
-          setTick((n) => n + 1);
-        }}
+        onRefresh={() => setTick((n) => n + 1)}
         onLogout={onLogout}
-        refreshing={loading}
+        refreshing={refreshing}
+        session={{ email: adminEmail, role: adminRole }}
         system={{
           gemini: !!health?.aiConfigured,
           database: !!health?.database,
           telegram: !!channels?.telegram,
           email: !!channels?.email,
         }}
+        bookings={bookings}
+        onOpenInquiry={openInquiryById}
       >
         {readOnly ? (
           <p className="admin-rise mb-4 rounded-xl border border-[var(--line)] bg-white/90 px-4 py-3 text-sm text-[var(--ink-soft)]">
@@ -406,11 +552,15 @@ export default function AdminHomePage() {
             </span>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div
+            className={`space-y-5 transition-opacity ${refreshing ? "opacity-90" : "opacity-100"}`}
+          >
             {(section === "overview" || section === "inquiries") && <KpiGrid items={kpiItems} />}
 
             {section === "overview" ? (
               <div className="space-y-5">
+                <FunnelPanel bookings={bookings} labels={labels} />
+
                 {counts.new > 0 ? (
                   <section className="admin-rise-delay overflow-hidden rounded-[1.15rem] border border-[color-mix(in_oklab,var(--lantern)_40%,transparent)] bg-[color-mix(in_oklab,var(--lantern)_8%,white)] px-5 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -458,15 +608,17 @@ export default function AdminHomePage() {
                     rows={bookings.slice(0, 8)}
                     labels={labels}
                     selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={selectInquiry}
                   />
                 </section>
+
+                <AuditLogPanel entries={auditLog.slice(0, 8)} />
               </div>
             ) : null}
 
             {section === "inquiries" ? (
               <section className="admin-rise space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="sticky top-[3.25rem] z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-3 py-3 backdrop-blur-md">
                   <div className="flex flex-wrap gap-1.5">
                     {(["new", "replied", "confirmed", "closed", "all"] as const).map((key) => (
                       <button
@@ -484,26 +636,73 @@ export default function AdminHomePage() {
                       </button>
                     ))}
                   </div>
-                  <label className="relative">
-                    <Search
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
-                      aria-hidden
-                    />
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={adminCopy.searchInquiries}
-                      aria-label={adminCopy.searchInquiriesAria}
-                      className="admin-input h-9 w-56 pl-9 sm:w-64"
-                    />
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedInquiryIds.size > 0 ? (
+                      <span className="text-xs font-medium text-[var(--ink-soft)]">
+                        {adminCopy.bulkSelected(selectedInquiryIds.size)}
+                      </span>
+                    ) : null}
+                    {!readOnly && selectedInquiryIds.size > 0 ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={bulkBusy}
+                          onClick={() => void bulkSetStatus("replied")}
+                          className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
+                        >
+                          {bulkBusy ? adminCopy.bulkBusy : adminCopy.bulkMarkReplied}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={bulkBusy}
+                          onClick={() => void bulkSetStatus("closed")}
+                          className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
+                        >
+                          {adminCopy.bulkMarkClosed}
+                        </button>
+                      </>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportInquiriesCsv(
+                          selectedInquiryIds.size > 0
+                            ? visible.filter((item) => selectedInquiryIds.has(item.id))
+                            : visible,
+                          selectedInquiryIds.size > 0 ? "selected" : "filtered",
+                        )
+                      }
+                      className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
+                    >
+                      {selectedInquiryIds.size > 0
+                        ? adminCopy.exportCsvSelected
+                        : adminCopy.exportCsv}
+                    </button>
+                    <label className="relative">
+                      <Search
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
+                        aria-hidden
+                      />
+                      <input
+                        type="search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={adminCopy.searchInquiries}
+                        aria-label={adminCopy.searchInquiriesAria}
+                        className="admin-input h-9 w-56 pl-9 sm:w-64"
+                      />
+                    </label>
+                  </div>
                 </div>
                 <InquiryTable
                   rows={visible}
                   labels={labels}
                   selectedId={selectedId}
-                  onSelect={setSelectedId}
+                  selectedIds={selectedInquiryIds}
+                  selectable
+                  onSelect={selectInquiry}
+                  onToggleSelect={toggleInquirySelect}
+                  onToggleSelectAll={toggleInquirySelectAll}
                 />
               </section>
             ) : null}
@@ -527,30 +726,42 @@ export default function AdminHomePage() {
                     openInquiries,
                   })}
                 />
-                <PlansTable rows={plans} />
+                <PlansTable
+                  rows={plans}
+                  selectedId={selectedPlanId}
+                  onSelect={selectPlan}
+                />
               </section>
             ) : null}
 
             {section === "guests" ? (
               <GuestsPanel
                 guests={guests}
+                bookings={bookings}
                 redemptions={redemptions}
+                highlightGuestId={highlightGuestId}
                 readOnly={readOnly}
                 onChanged={() => setTick((n) => n + 1)}
+                onOpenInquiriesForEmail={openInquiriesForEmail}
               />
             ) : null}
 
             {section === "ops" ? (
-              <OpsPanel
-                blocks={blocks}
-                bookings={bookings}
-                tours={tours}
-                stays={stays}
-                packages={packages}
-                admins={admins}
-                readOnly={readOnly}
-                onChanged={() => setTick((n) => n + 1)}
-              />
+              <div className="space-y-5">
+                <OpsPanel
+                  blocks={blocks}
+                  bookings={bookings}
+                  tours={tours}
+                  stays={stays}
+                  packages={packages}
+                  admins={admins}
+                  labels={labels}
+                  readOnly={readOnly}
+                  onChanged={() => setTick((n) => n + 1)}
+                  onOpenInquiry={openInquiryById}
+                />
+                <AuditLogPanel entries={auditLog} />
+              </div>
             ) : null}
           </div>
         )}
@@ -565,6 +776,21 @@ export default function AdminHomePage() {
         onClose={() => setSelectedId(null)}
         onStatusChange={onStatusChange}
         onDelete={readOnly ? undefined : onDeleteBooking}
+        onGuestShareCreated={(id, token) =>
+          setBookings((prev) =>
+            prev.map((item) => (item.id === id ? { ...item, guestShareToken: token } : item)),
+          )
+        }
+        matchedGuestId={matchedGuestForInquiry}
+        onOpenGuest={openGuestFromInquiry}
+      />
+
+      <PlanDrawer
+        plan={selectedPlan}
+        relatedInquiryIds={planRelatedInquiryIds}
+        onClose={() => setSelectedPlanId(null)}
+        onOpenGuest={openGuestForUserId}
+        onOpenInquiry={openInquiryById}
       />
     </>
   );

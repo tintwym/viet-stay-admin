@@ -1,17 +1,19 @@
 "use client";
 
 import { formatWhen } from "@/lib/format";
+import { planSummaryEn, type TripPlanRow } from "@/lib/trip-plan-types";
 
-export type TripPlanRow = {
-  id?: string;
-  source?: string;
-  estimatedUsd?: number;
-  createdAt?: string;
-  summary?: { en?: string };
-  days?: unknown[];
-};
+export type { TripPlanRow } from "@/lib/trip-plan-types";
 
-export function PlansTable({ rows }: { rows: TripPlanRow[] }) {
+export function PlansTable({
+  rows,
+  selectedId,
+  onSelect,
+}: {
+  rows: TripPlanRow[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
   if (rows.length === 0) {
     return (
       <div className="admin-panel px-4 py-16 text-center text-sm text-[var(--ink-soft)]">
@@ -34,34 +36,49 @@ export function PlansTable({ rows }: { rows: TripPlanRow[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
-              <tr
-                key={String(row.id ?? index)}
-                className="border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--mist)]/60"
-              >
-                <td className="px-4 py-3 font-medium text-[var(--ink)]">
-                  {row.summary?.en ?? row.id ?? `Plan ${index + 1}`}
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                      row.source === "gemini"
-                        ? "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-fg)]"
-                        : "bg-[var(--mist-deep)] text-[var(--ink-soft)]"
-                    }`}
-                  >
-                    {row.source ?? "—"}
-                  </span>
-                </td>
-                <td className="px-4 py-3 tabular-nums">{row.days?.length ?? 0}</td>
-                <td className="px-4 py-3 tabular-nums">
-                  {row.estimatedUsd != null ? `$${row.estimatedUsd}` : "—"}
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--ink-soft)]">
-                  {row.createdAt ? formatWhen(row.createdAt) : "—"}
-                </td>
-              </tr>
-            ))}
+            {rows.map((row, index) => {
+              const id = String(row.id ?? index);
+              const isSelected = row.id != null && selectedId === row.id;
+              return (
+                <tr
+                  key={id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => row.id && onSelect(row.id)}
+                  onKeyDown={(event) => {
+                    if ((event.key === "Enter" || event.key === " ") && row.id) {
+                      event.preventDefault();
+                      onSelect(row.id);
+                    }
+                  }}
+                  className={`cursor-pointer border-b border-[var(--line)] last:border-b-0 transition hover:bg-[var(--mist)]/60 ${
+                    isSelected ? "bg-[color-mix(in_oklab,var(--jade)_12%,white)]" : ""
+                  }`}
+                >
+                  <td className="px-4 py-3 font-medium text-[var(--ink)]">
+                    {planSummaryEn(row)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        row.source === "gemini"
+                          ? "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-fg)]"
+                          : "bg-[var(--mist-deep)] text-[var(--ink-soft)]"
+                      }`}
+                    >
+                      {row.source ?? "—"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums">{row.days?.length ?? 0}</td>
+                  <td className="px-4 py-3 tabular-nums">
+                    {row.estimatedUsd != null ? `$${row.estimatedUsd}` : "—"}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--ink-soft)]">
+                    {row.createdAt ? formatWhen(row.createdAt) : "—"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

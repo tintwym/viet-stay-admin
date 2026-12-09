@@ -11,6 +11,7 @@
   --lagoon: #2f7f90;
   --lantern: #ca8a2c;
   --panel: #ffffff;
+  --paper: color-mix(in oklab, var(--mist) 55%, white);
   --line: color-mix(in oklab, var(--ink-soft) 16%, transparent);
   --rail: #145246;
   --focus: color-mix(in oklab, var(--jade) 22%, transparent);
@@ -164,4 +165,56 @@ body {
 
 .admin-nav-active {
   animation: admin-nav-in 0.25s ease-out both;
+}
+
+@keyframes admin-refresh-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.admin-refresh-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 50;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--jade) 12%, transparent);
+}
+
+.admin-refresh-bar::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--jade),
+    color-mix(in oklab, var(--lantern) 70%, var(--jade))
+  );
+  animation: admin-refresh-progress 1.1s ease-in-out infinite;
+}
+
+.admin-kpi-tile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 0.05rem);
+  box-shadow: var(--shadow-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

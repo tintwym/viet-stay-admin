@@ -1,22 +1,48 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { adjustGuestPoints, type GuestProfile, type Redemption, updateRedemption } from "@/lib/api";
+import { FormEvent, useMemo, useState } from "react";
+import {
+  adjustGuestPoints,
+  type AdminBooking,
+  type GuestProfile,
+  type Redemption,
+  updateRedemption,
+} from "@/lib/api";
+import { adminCopy } from "@/lib/ui-copy";
+
+function emailKey(email: string) {
+  return email.trim().toLowerCase();
+}
 
 export function GuestsPanel({
   guests,
+  bookings,
   redemptions,
+  highlightGuestId,
   readOnly = false,
   onChanged,
+  onOpenInquiriesForEmail,
 }: {
   guests: GuestProfile[];
+  bookings: AdminBooking[];
   redemptions: Redemption[];
+  highlightGuestId?: string | null;
   readOnly?: boolean;
   onChanged: () => void;
+  onOpenInquiriesForEmail?: (email: string) => void;
 }) {
   const [deltaById, setDeltaById] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const inquiriesByEmail = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const booking of bookings) {
+      const key = emailKey(booking.email);
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return map;
+  }, [bookings]);
 
   async function onAdjust(event: FormEvent, id: string) {
     event.preventDefault();
@@ -70,11 +96,19 @@ export function GuestsPanel({
                 <th className="px-4 py-3 font-medium">Guest</th>
                 <th className="px-4 py-3 font-medium">Points</th>
                 <th className="px-4 py-3 font-medium">Adjust</th>
+                <th className="px-4 py-3 font-medium">Inquiries</th>
               </tr>
             </thead>
             <tbody>
               {guests.map((guest) => (
-                <tr key={guest.id} className="border-t border-[var(--line)]">
+                <tr
+                  key={guest.id}
+                  className={`border-t border-[var(--line)] ${
+                    highlightGuestId === guest.id
+                      ? "bg-[color-mix(in_oklab,var(--jade)_12%,white)]"
+                      : ""
+                  }`}
+                >
                   <td className="px-4 py-3">
                     <p className="font-medium text-[var(--ink)]">{guest.name}</p>
                     <p className="text-xs text-[var(--ink-soft)]">{guest.email}</p>
@@ -95,6 +129,7 @@ export function GuestsPanel({
                         className="admin-input w-24"
                         placeholder="+/-"
                         disabled={readOnly}
+                        title={readOnly ? adminCopy.viewerControlHint : undefined}
                         value={deltaById[guest.id] ?? ""}
                         onChange={(event) =>
                           setDeltaById((prev) => ({ ...prev, [guest.id]: event.target.value }))
@@ -103,17 +138,35 @@ export function GuestsPanel({
                       <button
                         type="submit"
                         disabled={readOnly || busy === guest.id}
+                        title={readOnly ? adminCopy.viewerControlHint : undefined}
                         className="admin-btn admin-btn-primary h-9 px-3 text-xs"
                       >
                         Save
                       </button>
                     </form>
                   </td>
+                  <td className="px-4 py-3">
+                    {(() => {
+                      const count = inquiriesByEmail.get(emailKey(guest.email)) ?? 0;
+                      if (count === 0) {
+                        return <span className="text-xs text-[var(--ink-soft)]">—</span>;
+                      }
+                      return (
+                        <button
+                          type="button"
+                          className="text-left text-xs font-medium text-[var(--jade)] hover:text-[var(--jade-deep)]"
+                          onClick={() => onOpenInquiriesForEmail?.(guest.email)}
+                        >
+                          {adminCopy.guestInquiries(count)}
+                        </button>
+                      );
+                    })()}
+                  </td>
                 </tr>
               ))}
               {guests.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="px-4 py-10 text-center text-[var(--ink-soft)]">
+                  <td colSpan={4} className="px-4 py-10 text-center text-[var(--ink-soft)]">
                     No guest accounts yet
                   </td>
                 </tr>
@@ -158,6 +211,7 @@ export function GuestsPanel({
                         <button
                           type="button"
                           disabled={readOnly || busy === item.id}
+                          title={readOnly ? adminCopy.viewerControlHint : undefined}
                           onClick={() => void onRedeem(item.id, "approved")}
                           className="admin-btn admin-btn-primary h-8 px-3 text-xs"
                         >
@@ -166,6 +220,7 @@ export function GuestsPanel({
                         <button
                           type="button"
                           disabled={readOnly || busy === item.id}
+                          title={readOnly ? adminCopy.viewerControlHint : undefined}
                           onClick={() => void onRedeem(item.id, "rejected")}
                           className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
                         >
