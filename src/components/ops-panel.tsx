@@ -5,6 +5,7 @@ import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
 import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
 import { PackageEditor } from "@/components/package-editor";
+import { TourDeparturesPanel } from "@/components/tour-departures-panel";
 import {
   createAdminUser,
   createCalendarBlock,
@@ -619,6 +620,8 @@ export function OpsPanel({
         onChanged={onChanged}
       />
 
+      <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
+
       <section className="admin-panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -687,7 +690,7 @@ export function OpsPanel({
             rows={packages.map((pkg) => ({
               key: pkg.slug,
               label: pkg.title.en,
-              meta: `$${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
+              meta: `${pkg.inquiryOpen === false ? adminCopy.packageInquiryClosed : adminCopy.packageInquiryOpen} · $${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
               onEdit: () => setCatalogDraft({ kind: "package", item: pkg }),
               onDuplicate: () => {
                 const slug = duplicatePackageSlug(pkg.slug, packageSlugs);

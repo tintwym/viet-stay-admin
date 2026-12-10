@@ -399,6 +399,29 @@ export type TravelPackage = {
   imageAlt: { en: string; my: string };
   items: { kind: string; slug: string }[];
   highlights: { en: string; my: string }[];
+  inquiryOpen?: boolean | null;
+  opsNote?: { en: string; my: string } | null;
+};
+
+export type TourDepartureAdmin = {
+  id: string;
+  tourSlug: string;
+  departureDate: string;
+  capacity: number;
+  seatsBooked: number;
+  seatsFromInquiries: number;
+  seatsLeft: number;
+  notes: string | null;
+  seatsBookedOverride: number | null;
+  createdAt: string;
+};
+
+export type TourDepartureRequest = {
+  tourSlug: string;
+  departureDate: string;
+  capacity: number;
+  notes?: string;
+  seatsBookedOverride?: number | null;
 };
 
 export function fetchAdminBookings() {
@@ -521,6 +544,34 @@ export function updateCalendarBlock(
 
 export function deleteCalendarBlock(id: string) {
   return request<{ ok: true }>(`/api/admin/calendar-blocks/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchTourDepartures(tourSlug?: string, includePast = false) {
+  const params = new URLSearchParams();
+  if (tourSlug) params.set("tourSlug", tourSlug);
+  if (includePast) params.set("includePast", "true");
+  const q = params.size ? `?${params.toString()}` : "";
+  return request<TourDepartureAdmin[]>(`/api/admin/tour-departures${q}`);
+}
+
+export function createTourDeparture(payload: TourDepartureRequest) {
+  return request<TourDepartureAdmin>("/api/admin/tour-departures", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateTourDeparture(id: string, payload: TourDepartureRequest) {
+  return request<TourDepartureAdmin>(`/api/admin/tour-departures/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteTourDeparture(id: string) {
+  return request<{ ok: true }>(`/api/admin/tour-departures/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 }

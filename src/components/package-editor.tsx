@@ -24,6 +24,8 @@ function emptyPackage(slug = ""): TravelPackage {
     imageAlt: emptyLocalized(),
     items: [{ kind: "tour", slug: "" }, { kind: "homestay", slug: "" }],
     highlights: [emptyLocalized()],
+    inquiryOpen: true,
+    opsNote: emptyLocalized(),
   };
 }
 
@@ -84,6 +86,9 @@ export function PackageEditor({
       ...pkg,
       highlights: parseLines(highlightsText),
       items: pkg.items.filter((item) => item.slug.trim().length > 0),
+      inquiryOpen: pkg.inquiryOpen !== false,
+      opsNote:
+        pkg.opsNote && (pkg.opsNote.en.trim() || pkg.opsNote.my.trim()) ? pkg.opsNote : null,
     };
     const bad = unknownSlugs(payload);
     if (bad.length > 0) {
@@ -184,6 +189,44 @@ export function PackageEditor({
               onChange={(event) => setPkg((prev) => ({ ...prev, image: event.target.value }))}
             />
           </label>
+          <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
+            <input
+              type="checkbox"
+              checked={pkg.inquiryOpen !== false}
+              onChange={(event) =>
+                setPkg((prev) => ({ ...prev, inquiryOpen: event.target.checked }))
+              }
+            />
+            {adminCopy.packageInquiryOpen}
+          </label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+              {adminCopy.packageOpsNoteEn}
+              <input
+                className="admin-input mt-1"
+                value={pkg.opsNote?.en ?? ""}
+                onChange={(event) =>
+                  setPkg((prev) => ({
+                    ...prev,
+                    opsNote: { en: event.target.value, my: prev.opsNote?.my ?? "" },
+                  }))
+                }
+              />
+            </label>
+            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+              {adminCopy.packageOpsNoteMy}
+              <input
+                className="admin-input mt-1"
+                value={pkg.opsNote?.my ?? ""}
+                onChange={(event) =>
+                  setPkg((prev) => ({
+                    ...prev,
+                    opsNote: { en: prev.opsNote?.en ?? "", my: event.target.value },
+                  }))
+                }
+              />
+            </label>
+          </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {(
               [
