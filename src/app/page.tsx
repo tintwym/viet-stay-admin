@@ -34,6 +34,7 @@ import {
   fetchAdminAuditLog,
   fetchBookingTargets,
   fetchCalendarBlocks,
+  fetchStayReviews,
   fetchHomestays,
   fetchPackages,
   fetchNotifyChannels,
@@ -52,6 +53,7 @@ import {
   type AdminUser,
   type BookingStatus,
   type CalendarBlock,
+  type AdminStayReview,
   type GuestProfile,
   type Homestay,
   type Redemption,
@@ -81,6 +83,7 @@ export default function AdminHomePage() {
   const [guests, setGuests] = useState<GuestProfile[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [blocks, setBlocks] = useState<CalendarBlock[]>([]);
+  const [stayReviews, setStayReviews] = useState<AdminStayReview[]>([]);
   const [tours, setTours] = useState<Tour[]>([]);
   const [stays, setStays] = useState<Homestay[]>([]);
   const [packages, setPackages] = useState<TravelPackage[]>([]);
@@ -111,6 +114,7 @@ export default function AdminHomePage() {
     setGuests([]);
     setRedemptions([]);
     setBlocks([]);
+    setStayReviews([]);
     setTours([]);
     setStays([]);
     setPackages([]);
@@ -149,6 +153,7 @@ export default function AdminHomePage() {
     setGuests([]);
     setRedemptions([]);
     setBlocks([]);
+    setStayReviews([]);
     setTours([]);
     setStays([]);
     setPackages([]);
@@ -202,6 +207,7 @@ export default function AdminHomePage() {
         fetchPackages(),
         fetchAdminUsers(),
         fetchAdminAuditLog(40),
+        fetchStayReviews(),
       ]);
       if (!active) return;
 
@@ -251,6 +257,7 @@ export default function AdminHomePage() {
       setPackages(value(10, []));
       setAdmins(value(11, []));
       setAuditLog(value(12, []));
+      setStayReviews(value(13, []));
 
       if (failures.length > 0) {
         setError(
@@ -755,6 +762,7 @@ export default function AdminHomePage() {
                   stays={stays}
                   packages={packages}
                   admins={admins}
+                  stayReviews={stayReviews}
                   labels={labels}
                   readOnly={readOnly}
                   onChanged={() => setTick((n) => n + 1)}

@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
+import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
 import { PackageEditor } from "@/components/package-editor";
 import {
   createAdminUser,
@@ -15,6 +16,7 @@ import {
   staySlugFromSelection,
   updateCalendarBlock,
   type AdminBooking,
+  type AdminStayReview,
   type AdminUser,
   type CalendarBlock,
   type Homestay,
@@ -55,6 +57,7 @@ export function OpsPanel({
   stays,
   packages,
   admins,
+  stayReviews,
   labels,
   readOnly = false,
   onChanged,
@@ -66,6 +69,7 @@ export function OpsPanel({
   stays: Homestay[];
   packages: TravelPackage[];
   admins: AdminUser[];
+  stayReviews: AdminStayReview[];
   labels: Record<string, string>;
   readOnly?: boolean;
   onChanged: () => void;
@@ -607,6 +611,13 @@ export function OpsPanel({
           ) : null}
         </ul>
       </section>
+
+      <ReviewsModerationPanel
+        stays={stays}
+        reviews={stayReviews}
+        readOnly={readOnly}
+        onChanged={onChanged}
+      />
 
       <section className="admin-panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">

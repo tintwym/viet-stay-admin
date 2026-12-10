@@ -525,6 +525,62 @@ export function deleteCalendarBlock(id: string) {
   });
 }
 
+export type AdminStayReview = {
+  id: string;
+  slug: string;
+  name: string;
+  country: string;
+  date: string;
+  rating: number;
+  text: { en: string; my: string };
+  published: boolean;
+  source: "sample" | "moderated" | string;
+  mutable: boolean;
+  createdAt: string | null;
+};
+
+export type StayReviewUpsert = {
+  slug: string;
+  name: string;
+  country: string;
+  date: string;
+  rating: number;
+  text: { en: string; my: string };
+  published: boolean;
+};
+
+export function fetchStayReviews(slug?: string) {
+  const q = slug ? `?slug=${encodeURIComponent(slug)}` : "";
+  return request<AdminStayReview[]>(`/api/admin/stay-reviews${q}`);
+}
+
+export function createStayReview(payload: StayReviewUpsert) {
+  return request<unknown>("/api/admin/stay-reviews", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateStayReview(id: string, payload: StayReviewUpsert) {
+  return request<unknown>(`/api/admin/stay-reviews/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function setStayReviewPublished(id: string, published: boolean) {
+  return request<unknown>(`/api/admin/stay-reviews/${encodeURIComponent(id)}/published`, {
+    method: "PATCH",
+    body: JSON.stringify({ published }),
+  });
+}
+
+export function deleteStayReview(id: string) {
+  return request<{ ok: true }>(`/api/admin/stay-reviews/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export function fetchAdminUsers() {
   return request<AdminUser[]>("/api/admin/users");
 }
