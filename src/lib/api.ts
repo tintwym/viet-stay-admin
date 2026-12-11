@@ -281,6 +281,13 @@ export type AdminBooking = {
   guestShareToken?: string | null;
   repliedAt?: string | null;
   replyChannel?: ReplyChannel | string | null;
+  confirmable?: boolean | null;
+  depositRequested?: boolean | null;
+  depositStatus?: string | null;
+  confirmationNumber?: string | null;
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
+  depositAmountUsd?: number | null;
 };
 
 /** Booking target value for a stay is `homestay:<slug>`. */
@@ -433,10 +440,17 @@ export function updateBookingStatus(
   status: BookingStatus,
   hostItineraryNotes?: string,
   replyChannel?: ReplyChannel,
+  options?: { confirmable?: boolean; depositRequested?: boolean },
 ) {
   return request<AdminBooking>(`/api/admin/bookings/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    body: JSON.stringify({ status, hostItineraryNotes, replyChannel }),
+    body: JSON.stringify({
+      status,
+      hostItineraryNotes,
+      replyChannel,
+      confirmable: options?.confirmable,
+      depositRequested: options?.depositRequested,
+    }),
   });
 }
 

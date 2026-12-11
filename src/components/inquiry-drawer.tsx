@@ -43,6 +43,7 @@ export function InquiryDrawer({
     status: BookingStatus,
     hostItineraryNotes?: string,
     replyChannel?: ReplyChannel,
+    options?: { confirmable?: boolean; depositRequested?: boolean },
   ) => void;
   onDelete?: (id: string) => void;
   onGuestShareCreated?: (id: string, token: string) => void;
@@ -210,6 +211,50 @@ export function InquiryDrawer({
                   ))}
                 </select>
               </label>
+
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
+                <p className="admin-meta">{adminCopy.confirmationSection}</p>
+                <Fact
+                  label={adminCopy.confirmationNumberLabel}
+                  value={inquiry.confirmationNumber ?? adminCopy.confirmationNumberEmpty}
+                />
+                <Fact
+                  label={adminCopy.depositStatusLabel}
+                  value={
+                    adminCopy.depositStatusValues[inquiry.depositStatus ?? "none"] ??
+                    inquiry.depositStatus ??
+                    adminCopy.depositStatusValues.none
+                  }
+                />
+                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    className="size-4 rounded border-[var(--line)]"
+                    checked={Boolean(inquiry.confirmable)}
+                    disabled={saving || readOnly}
+                    onChange={(e) =>
+                      onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined, undefined, {
+                        confirmable: e.target.checked,
+                      })
+                    }
+                  />
+                  {adminCopy.confirmableLabel}
+                </label>
+                <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    className="size-4 rounded border-[var(--line)]"
+                    checked={Boolean(inquiry.depositRequested)}
+                    disabled={saving || readOnly}
+                    onChange={(e) =>
+                      onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined, undefined, {
+                        depositRequested: e.target.checked,
+                      })
+                    }
+                  />
+                  {adminCopy.depositRequestedLabel}
+                </label>
+              </div>
 
               <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
                 <p className="admin-meta">{adminCopy.guestQuoteSection}</p>

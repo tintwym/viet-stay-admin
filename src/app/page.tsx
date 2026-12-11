@@ -367,11 +367,12 @@ export default function AdminHomePage() {
     status: BookingStatus,
     hostItineraryNotes?: string,
     replyChannel?: ReplyChannel,
+    options?: { confirmable?: boolean; depositRequested?: boolean },
   ) {
     setSavingId(id);
     setError(null);
     try {
-      const updated = await updateBookingStatus(id, status, hostItineraryNotes, replyChannel);
+      const updated = await updateBookingStatus(id, status, hostItineraryNotes, replyChannel, options);
       setBookings((prev) => prev.map((item) => (item.id === id ? updated : item)));
     } catch (err) {
       setError(err instanceof Error ? err.message : adminCopy.statusUpdateFailed);
