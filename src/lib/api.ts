@@ -565,6 +565,51 @@ export function deleteCalendarBlock(id: string) {
   });
 }
 
+export type AppAlert = {
+  id: string;
+  kind: "holiday" | "travel" | "ops" | string;
+  title: { en: string; my: string; vi?: string | null };
+  body: { en: string; my: string; vi?: string | null };
+  startDate: string;
+  endDate: string;
+  severity: "info" | "warn" | string;
+  enabled?: boolean | null;
+};
+
+export type AppAlertRequest = {
+  kind: "holiday" | "travel" | "ops";
+  title: { en: string; my: string; vi?: string };
+  body: { en: string; my: string; vi?: string };
+  startDate: string;
+  endDate: string;
+  severity: "info" | "warn";
+  enabled: boolean;
+};
+
+export function fetchAdminAlerts() {
+  return request<AppAlert[]>("/api/admin/alerts");
+}
+
+export function createAdminAlert(payload: AppAlertRequest) {
+  return request<AppAlert>("/api/admin/alerts", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminAlert(id: string, payload: AppAlertRequest) {
+  return request<AppAlert>(`/api/admin/alerts/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminAlert(id: string) {
+  return request<{ ok: true }>(`/api/admin/alerts/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export function fetchTourDepartures(tourSlug?: string, includePast = false) {
   const params = new URLSearchParams();
   if (tourSlug) params.set("tourSlug", tourSlug);

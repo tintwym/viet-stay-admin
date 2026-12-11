@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
+import { AlertsPanel } from "@/components/alerts-panel";
 import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
 import { PackageEditor } from "@/components/package-editor";
 import { TourDeparturesPanel } from "@/components/tour-departures-panel";
@@ -654,6 +655,8 @@ export function OpsPanel({
       />
 
       <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
+
+      <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
 
       <section className="admin-panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
