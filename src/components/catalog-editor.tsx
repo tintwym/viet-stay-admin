@@ -262,7 +262,8 @@ function emptyStay(slug = ""): Homestay {
     bedrooms: 1,
     beds: 1,
     bathrooms: 1,
-    propertyType: "homestay",
+    propertyType: "apartment",
+    stayType: "homestay",
     lat: 20.9101,
     lng: 107.1839,
     image: "",
@@ -551,7 +552,7 @@ export function CatalogEditor({
                 onChange={(summary) => setStay((prev) => ({ ...prev, summary }))}
                 multiline
               />
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <Num
                   label="Nights hint"
                   value={stay.nightsHint}
@@ -567,6 +568,21 @@ export function CatalogEditor({
                   value={stay.maxGuests}
                   onChange={(maxGuests) => setStay((prev) => ({ ...prev, maxGuests }))}
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                  Stay type
+                  <select
+                    className="admin-input mt-1"
+                    value={stay.stayType === "hotel" ? "hotel" : "homestay"}
+                    onChange={(event) =>
+                      setStay((prev) => ({ ...prev, stayType: event.target.value }))
+                    }
+                  >
+                    <option value="homestay">Homestay</option>
+                    <option value="hotel">Hotel</option>
+                  </select>
+                </label>
                 <label className="block text-xs font-medium text-[var(--ink-soft)]">
                   Property type
                   <input
@@ -576,6 +592,7 @@ export function CatalogEditor({
                     onChange={(event) =>
                       setStay((prev) => ({ ...prev, propertyType: event.target.value }))
                     }
+                    placeholder="apartment / house / room"
                   />
                 </label>
               </div>

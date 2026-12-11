@@ -380,6 +380,8 @@ export type Homestay = {
   beds: number;
   bathrooms: number;
   propertyType: string;
+  /** Guest category: homestay | hotel */
+  stayType?: string | null;
   lat: number;
   lng: number;
   image: string;
@@ -391,6 +393,7 @@ export type Homestay = {
   tags: string[];
   hostNotes: { en: string; my: string };
   gettingHere?: { en: string; my: string } | null;
+  grabTip?: { en: string; my: string } | null;
 };
 
 export type TravelPackage = {
