@@ -10,6 +10,13 @@ import {
   type Homestay,
   type StayReviewUpsert,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
 
 const emptyForm = (slug: string): StayReviewUpsert => ({
@@ -41,6 +48,17 @@ export function ReviewsModerationPanel({
 
   const stayLabels = useMemo(
     () => Object.fromEntries(stays.map((stay) => [stay.slug, stay.title.en])),
+    [stays],
+  );
+  const stayPickItems = useMemo(
+    () => [
+      { value: "", label: adminCopy.reviewsAllStays },
+      ...stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
+    ],
+    [stays],
+  );
+  const stayFormItems = useMemo(
+    () => stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
     [stays],
   );
 
@@ -130,20 +148,24 @@ export function ReviewsModerationPanel({
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.reviewsModerationHint}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
+          <label className="flex min-w-[12rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsPickStay}
-            <select
-              className="admin-input min-w-[12rem]"
-              value={slugFilter}
-              onChange={(event) => setSlugFilter(event.target.value)}
+            <Select
+              items={stayPickItems}
+              value={slugFilter || null}
+              onValueChange={(value) => setSlugFilter(value ?? "")}
             >
-              <option value="">{adminCopy.reviewsAllStays}</option>
-              {stays.map((stay) => (
-                <option key={stay.slug} value={stay.slug}>
-                  {stay.title.en}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue placeholder={adminCopy.reviewsAllStays} />
+              </SelectTrigger>
+              <SelectContent>
+                {stayPickItems.map((item) => (
+                  <SelectItem key={item.value || "__all__"} value={item.value} title={item.label}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <button
             type="button"
@@ -170,18 +192,26 @@ export function ReviewsModerationPanel({
         <form onSubmit={(event) => void onSubmit(event)} className="contents">
           <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsStayLabel}
-            <select
-              className="admin-input"
+            <Select
               required
-              value={form.slug}
-              onChange={(event) => setForm((prev) => ({ ...prev, slug: event.target.value }))}
+              items={stayFormItems}
+              value={form.slug || null}
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, slug: value }));
+              }}
             >
-              {stays.map((stay) => (
-                <option key={stay.slug} value={stay.slug}>
-                  {stay.title.en}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {stayFormItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value} title={item.label}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsAuthor}

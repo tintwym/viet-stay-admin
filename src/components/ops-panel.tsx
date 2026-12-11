@@ -31,6 +31,13 @@ import {
   dayInNightRange,
 } from "@/lib/calendar";
 import { statusOf } from "@/lib/format";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
 
 type CatalogDraft =
@@ -77,6 +84,10 @@ export function OpsPanel({
   onOpenInquiry?: (id: string) => void;
 }) {
   const stayOptions = useMemo(() => stays.map((stay) => stay.slug), [stays]);
+  const stayFilterItems = useMemo(
+    () => [{ value: "all", label: "All stays" }, ...stayOptions.map((slug) => ({ value: slug, label: slug }))],
+    [stayOptions],
+  );
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -354,21 +365,30 @@ export function OpsPanel({
                 →
               </button>
             </div>
-            <select
-              className="admin-input h-9 w-full max-w-xs"
+            <Select
+              items={stayFilterItems}
               value={stayCalendarFilter}
-              onChange={(event) => {
-                setStayCalendarFilter(event.target.value as StayCalendarFilter);
+              onValueChange={(value) => {
+                if (value == null) return;
+                setStayCalendarFilter(value as StayCalendarFilter);
                 setSelectedDay(null);
               }}
             >
-              <option value="all">All stays</option>
-              {stayOptions.map((slug) => (
-                <option key={slug} value={slug}>
-                  {slug}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                size="sm"
+                className="w-full max-w-xs"
+                aria-label="Filter calendar by stay"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {stayFilterItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value} title={item.label}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--ink-soft)]">
             <span className="inline-flex items-center gap-1.5">
@@ -462,7 +482,7 @@ export function OpsPanel({
         <div className="rounded-xl border border-[var(--line)] bg-white/50 p-4 lg:sticky lg:top-24 lg:self-start">
           <p className="font-medium text-[var(--ink)]">{adminCopy.calendarNext14}</p>
           <p className="mt-1 text-xs text-[var(--ink-soft)]">{adminCopy.calendarNext14Hint}</p>
-          <ul className="mt-3 max-h-[22rem] space-y-1 overflow-y-auto">
+          <ul className="mt-3 max-h-[22rem] space-y-1 overflow-y-auto overscroll-contain scroll-pb-2 pb-1">
             {next14Summaries.map((day) => {
               const busy = day.blockCount + day.bookingCount;
               return (
@@ -511,23 +531,36 @@ export function OpsPanel({
           onSubmit={(event) => void onBlock(event)}
           className="contents"
         >
-          <select
-            className="admin-input"
-            value={blockForm.slug || stayOptions[0] || ""}
-            onChange={(event) => setBlockForm((prev) => ({ ...prev, slug: event.target.value }))}
-            required
-            disabled={stayOptions.length === 0}
-          >
-            {stayOptions.length === 0 ? (
-              <option value="">No stays loaded</option>
-            ) : (
-              stayOptions.map((slug) => (
-                <option key={slug} value={slug}>
-                  {slug}
-                </option>
-              ))
-            )}
-          </select>
+          {stayOptions.length === 0 ? (
+            <Select items={[]} value={null} disabled>
+              <SelectTrigger aria-label="Stay slug">
+                <SelectValue placeholder="No stays loaded" />
+              </SelectTrigger>
+              <SelectContent />
+            </Select>
+          ) : (
+            <Select
+              required
+              items={stayOptions.map((slug) => ({ value: slug, label: slug }))}
+              value={blockForm.slug || stayOptions[0] || null}
+              onValueChange={(value) => {
+                if (value == null) return;
+                setBlockForm((prev) => ({ ...prev, slug: value }));
+              }}
+              disabled={readOnly}
+            >
+              <SelectTrigger aria-label="Stay slug for block">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {stayOptions.map((slug) => (
+                  <SelectItem key={slug} value={slug} title={slug}>
+                    {slug}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <input
             type="date"
             required

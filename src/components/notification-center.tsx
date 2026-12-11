@@ -99,7 +99,7 @@ export function NotificationCenter({
           {items.length === 0 ? (
             <p className="px-4 py-6 text-sm text-[var(--ink-soft)]">{adminCopy.notificationsEmpty}</p>
           ) : (
-            <ul className="max-h-72 overflow-y-auto divide-y divide-[var(--line)]">
+            <ul className="max-h-72 overflow-y-auto overscroll-contain scroll-pb-2 divide-y divide-[var(--line)] pb-1">
               {items.slice(0, 12).map((item) => (
                 <li key={item.id}>
                   <button

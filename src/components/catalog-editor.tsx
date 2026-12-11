@@ -431,7 +431,7 @@ export function CatalogEditor({
           </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto px-5 py-4">
+        <div className="space-y-4 overflow-y-auto overscroll-contain scroll-pb-2 px-5 py-4 pb-5">
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
           <label className="block text-xs font-medium text-[var(--ink-soft)]">

@@ -1,6 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { upsertPackage, type TravelPackage } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
 
@@ -276,25 +283,35 @@ export function PackageEditor({
                   <option value="homestay">homestay</option>
                 </select>
                 {options.length > 0 ? (
-                  <select
-                    className="admin-input"
-                    value={item.slug}
-                    onChange={(event) =>
+                  <Select
+                    items={[
+                      { value: "", label: "Select slug" },
+                      ...options.map((slug) => ({ value: slug, label: slug })),
+                    ]}
+                    value={item.slug || null}
+                    onValueChange={(value) =>
                       setPkg((prev) => ({
                         ...prev,
                         items: prev.items.map((row, i) =>
-                          i === index ? { ...row, slug: event.target.value } : row,
+                          i === index ? { ...row, slug: value ?? "" } : row,
                         ),
                       }))
                     }
                   >
-                    <option value="">Select slug</option>
-                    {options.map((slug) => (
-                      <option key={slug} value={slug}>
-                        {slug}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger aria-label="Combo item slug">
+                      <SelectValue placeholder="Select slug" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="" title="Select slug">
+                        Select slug
+                      </SelectItem>
+                      {options.map((slug) => (
+                        <SelectItem key={slug} value={slug} title={slug}>
+                          {slug}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : (
                   <input
                     className="admin-input"
