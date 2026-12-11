@@ -130,6 +130,7 @@ export function InquiryDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
+        aria-label={adminCopy.inquiryDetailAria}
         aria-labelledby={titleId}
         aria-hidden={!open}
         className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] shadow-[-24px_0_60px_-28px_rgba(18,63,54,0.45)] transition-transform duration-200 ${
@@ -157,7 +158,7 @@ export function InquiryDrawer({
                 ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-soft)] hover:bg-[var(--mist)]"
+                className="admin-icon-btn"
                 aria-label={adminCopy.closeAria}
               >
                 <X className="size-4" aria-hidden />
@@ -430,7 +431,7 @@ export function InquiryDrawer({
                   type="button"
                   disabled={deleting || saving || readOnly}
                   title={readOnly ? viewerHint : undefined}
-                  className="admin-btn w-full border-red-200 bg-red-50 text-red-800 hover:bg-red-100 disabled:opacity-60"
+                  className="admin-btn admin-btn-danger w-full"
                   onClick={() => {
                     if (window.confirm(adminCopy.deleteConfirm(inquiry.name))) {
                       onDelete(inquiry.id);

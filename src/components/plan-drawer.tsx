@@ -88,6 +88,7 @@ export function PlanDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
+        aria-label={adminCopy.planDetailAria}
         aria-labelledby={titleId}
         aria-hidden={!open}
         className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] shadow-[-24px_0_60px_-28px_rgba(18,63,54,0.45)] transition-transform duration-200 ${
@@ -124,7 +125,7 @@ export function PlanDrawer({
                 ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-soft)] hover:bg-[var(--mist)]"
+                className="admin-icon-btn"
                 aria-label={adminCopy.closeAria}
               >
                 <X className="size-4" aria-hidden />

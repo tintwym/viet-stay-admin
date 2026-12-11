@@ -123,7 +123,7 @@ export function ReviewsModerationPanel({
   return (
     <section className="admin-panel p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
             {adminCopy.reviewsModerationTitle}
           </h2>
@@ -157,7 +157,7 @@ export function ReviewsModerationPanel({
       </div>
 
       {error ? (
-        <p className="mt-3 rounded-lg bg-[color-mix(in_oklab,var(--status-new)_12%,white)] px-3 py-2 text-sm text-[var(--status-new-fg)]">
+        <p className="admin-error-banner" role="alert">
           {error}
         </p>
       ) : null}
@@ -169,7 +169,7 @@ export function ReviewsModerationPanel({
       >
         <form onSubmit={(event) => void onSubmit(event)} className="contents">
           <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
-            Stay
+            {adminCopy.reviewsStayLabel}
             <select
               className="admin-input"
               required
@@ -259,7 +259,7 @@ export function ReviewsModerationPanel({
             </button>
             {editingId ? (
               <button type="button" className="admin-btn admin-btn-ghost" onClick={beginCreate}>
-                Cancel edit
+                {adminCopy.cancelEdit}
               </button>
             ) : null}
           </div>
@@ -306,7 +306,7 @@ export function ReviewsModerationPanel({
                   disabled={readOnly || busy}
                   onClick={() => beginEdit(row)}
                 >
-                  Edit
+                  {adminCopy.edit}
                 </button>
                 <button
                   type="button"
@@ -314,7 +314,7 @@ export function ReviewsModerationPanel({
                   disabled={readOnly || busy}
                   onClick={() => void onTogglePublished(row)}
                 >
-                  {row.published ? "Unpublish" : "Publish"}
+                  {row.published ? adminCopy.unpublish : adminCopy.publish}
                 </button>
                 <button
                   type="button"
@@ -322,7 +322,7 @@ export function ReviewsModerationPanel({
                   disabled={readOnly || busy}
                   onClick={() => void onDelete(row)}
                 >
-                  Delete
+                  {adminCopy.delete}
                 </button>
               </div>
             ) : null}

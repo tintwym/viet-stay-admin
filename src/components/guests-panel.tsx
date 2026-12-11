@@ -83,20 +83,18 @@ export function GuestsPanel({
       <section className="admin-panel overflow-hidden">
         <div className="admin-panel-head">
           <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-            Guests
+            {adminCopy.guestsTitle}
           </h2>
-          <p className="mt-1 text-sm text-[var(--ink-soft)]">
-            An Points balances and manual adjustments
-          </p>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.guestsHint}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-[var(--mist)]/80 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
               <tr>
-                <th className="px-4 py-3 font-medium">Guest</th>
-                <th className="px-4 py-3 font-medium">Points</th>
-                <th className="px-4 py-3 font-medium">Adjust</th>
-                <th className="px-4 py-3 font-medium">Inquiries</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.guestColGuest}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.guestColPoints}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.guestColAdjust}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.guestColInquiries}</th>
               </tr>
             </thead>
             <tbody>
@@ -167,7 +165,7 @@ export function GuestsPanel({
               {guests.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center text-[var(--ink-soft)]">
-                    No guest accounts yet
+                    {adminCopy.guestsEmpty}
                   </td>
                 </tr>
               ) : null}
@@ -179,17 +177,17 @@ export function GuestsPanel({
       <section className="admin-panel overflow-hidden">
         <div className="admin-panel-head">
           <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-            Redemptions
+            {adminCopy.redemptionsTitle}
           </h2>
-          <p className="mt-1 text-sm text-[var(--ink-soft)]">Approve or reject point discounts</p>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.redemptionsHint}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-[var(--mist)]/80 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
               <tr>
-                <th className="px-4 py-3 font-medium">Request</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Action</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.redemptionColRequest}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.redemptionColStatus}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.redemptionColAction}</th>
               </tr>
             </thead>
             <tbody>
@@ -236,7 +234,7 @@ export function GuestsPanel({
               {redemptions.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-10 text-center text-[var(--ink-soft)]">
-                    No redemptions
+                    {adminCopy.redemptionsEmpty}
                   </td>
                 </tr>
               ) : null}

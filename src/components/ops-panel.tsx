@@ -608,7 +608,7 @@ export function OpsPanel({
             </li>
           ))}
           {blocks.length === 0 ? (
-            <li className="py-3 text-sm text-[var(--ink-soft)]">No manual blocks yet.</li>
+            <li className="py-3 text-sm text-[var(--ink-soft)]">{adminCopy.calendarBlocksEmpty}</li>
           ) : null}
         </ul>
       </section>
@@ -864,7 +864,7 @@ function CatalogList({
           </li>
         ))}
         {rows.length === 0 ? (
-          <li className="py-3 text-sm text-[var(--ink-soft)]">None loaded.</li>
+          <li className="py-3 text-sm text-[var(--ink-soft)]">{adminCopy.catalogListEmpty}</li>
         ) : null}
       </ul>
     </div>

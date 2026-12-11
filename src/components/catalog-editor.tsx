@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { X } from "lucide-react";
+import { adminCopy } from "@/lib/ui-copy";
 import {
   upsertHomestay,
   upsertTour,
@@ -419,8 +421,13 @@ export function CatalogEditor({
               Saved to catalog DB overlay via PUT.
             </p>
           </div>
-          <button type="button" className="admin-btn admin-btn-ghost" onClick={onClose}>
-            Close
+          <button
+            type="button"
+            className="admin-icon-btn shrink-0"
+            onClick={onClose}
+            aria-label={adminCopy.closeAria}
+          >
+            <X className="size-4" aria-hidden />
           </button>
         </div>
 

@@ -32,27 +32,27 @@ export function FunnelPanel({
   ];
 
   return (
-    <section className="admin-rise-delay admin-panel p-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-            {adminCopy.funnelTitle}
-          </h2>
-          <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.funnelHint}</p>
-        </div>
-        <div className="flex flex-wrap gap-4 text-sm text-[var(--ink-soft)]">
-          <span>
-            {adminCopy.funnelAvgNights(stats.avgNights)}
-          </span>
-          {stats.topSelection ? (
-            <span>
-              {adminCopy.funnelTopStay(stats.topSelection.label, stats.topSelection.count)}
-            </span>
-          ) : null}
+    <section className="admin-rise-delay admin-panel overflow-hidden">
+      <div className="admin-panel-head">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+              {adminCopy.funnelTitle}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.funnelHint}</p>
+          </div>
+          <div className="flex flex-wrap gap-4 text-sm text-[var(--ink-soft)]">
+            <span>{adminCopy.funnelAvgNights(stats.avgNights)}</span>
+            {stats.topSelection ? (
+              <span>
+                {adminCopy.funnelTopStay(stats.topSelection.label, stats.topSelection.count)}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((step) => {
           const barWidth = Math.max(8, Math.round((step.value / max) * 100));
           return (

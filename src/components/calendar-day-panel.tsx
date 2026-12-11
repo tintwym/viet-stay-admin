@@ -6,6 +6,9 @@ import type { AdminBooking, CalendarBlock } from "@/lib/api";
 import { staySlugFromSelection } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function CalendarDayPanel({
   dayIso,
   dayLabel,
@@ -26,22 +29,48 @@ export function CalendarDayPanel({
   const open = dayIso != null;
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
-    if (!open) return;
-    const t = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
-    return () => window.clearTimeout(t);
-  }, [open, dayIso]);
+    if (open) {
+      restoreFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const t = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+      return () => window.clearTimeout(t);
+    }
+    restoreFocusRef.current?.focus();
+    restoreFocusRef.current = null;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
+    const trapRoot = panelRef.current;
+    if (!trapRoot) return;
+    const root = trapRoot;
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const nodes = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
+
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
@@ -61,6 +90,7 @@ export function CalendarDayPanel({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
+        aria-label={adminCopy.calendarDayAria}
         aria-labelledby={titleId}
         aria-hidden={!open}
         className={`z-30 flex flex-col border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] transition duration-200 ${
@@ -91,7 +121,7 @@ export function CalendarDayPanel({
                 ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-soft)] hover:bg-[var(--mist)]"
+                className="admin-icon-btn"
                 aria-label={adminCopy.closeAria}
               >
                 <X className="size-4" aria-hidden />
@@ -135,7 +165,7 @@ export function CalendarDayPanel({
                             <li key={booking.id}>
                               <button
                                 type="button"
-                                className="w-full rounded-xl border border-[color-mix(in_oklab,var(--jade)_30%,transparent)] bg-[color-mix(in_oklab,var(--jade)_8%,white)] px-3 py-2.5 text-left text-sm transition hover:bg-[color-mix(in_oklab,var(--jade)_14%,white)]"
+                                className="w-full rounded-xl border border-[color-mix(in_oklab,var(--jade)_30%,transparent)] bg-[color-mix(in_oklab,var(--jade)_8%,white)] px-3 py-2.5 text-left text-sm transition hover:bg-[color-mix(in_oklab,var(--jade)_14%,white)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]"
                                 onClick={() => onSelectBooking?.(booking.id)}
                               >
                                 <p className="font-medium text-[var(--ink)]">{booking.name}</p>

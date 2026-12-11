@@ -53,7 +53,7 @@ export function TourDeparturesPanel({
       const data = await fetchTourDepartures(tourSlug, includePast);
       setRows(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load departures");
+      setError(err instanceof Error ? err.message : adminCopy.tourDeparturesLoadFailed);
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ export function TourDeparturesPanel({
       await load();
       onChanged?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : adminCopy.tourDeparturesSaveFailed);
     } finally {
       setBusy(false);
     }
@@ -116,7 +116,7 @@ export function TourDeparturesPanel({
   return (
     <section className="admin-panel p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
             {adminCopy.tourDeparturesTitle}
           </h2>
@@ -154,17 +154,17 @@ export function TourDeparturesPanel({
         </label>
       </div>
 
-      {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="admin-error-banner" role="alert">{error}</p> : null}
 
       <div className="mt-4 overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--line)] text-[11px] tracking-[0.08em] text-[var(--ink-soft)] uppercase">
             <tr>
-              <th className="px-2 py-2 font-medium">Date</th>
-              <th className="px-2 py-2 font-medium">Capacity</th>
-              <th className="px-2 py-2 font-medium">Booked</th>
-              <th className="px-2 py-2 font-medium">Left</th>
-              <th className="px-2 py-2 font-medium">Notes</th>
+              <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColDate}</th>
+              <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColCapacity}</th>
+              <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColBooked}</th>
+              <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColLeft}</th>
+              <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColNotes}</th>
               <th className="px-2 py-2 font-medium" />
             </tr>
           </thead>
@@ -176,18 +176,23 @@ export function TourDeparturesPanel({
                 <td className="px-2 py-2 tabular-nums">
                   {row.seatsBooked}
                   {row.seatsBookedOverride != null ? (
-                    <span className="ml-1 text-xs text-[var(--ink-soft)]">(manual)</span>
+                    <span className="ml-1 text-xs text-[var(--ink-soft)]">
+                      ({adminCopy.tourDepartureManualBadge})
+                    </span>
                   ) : (
                     <span className="ml-1 text-xs text-[var(--ink-soft)]">
-                      ({row.seatsFromInquiries} inq.)
+                      ({adminCopy.tourDepartureInqBadge(row.seatsFromInquiries)})
                     </span>
                   )}
                 </td>
                 <td className="px-2 py-2 tabular-nums font-medium text-[var(--jade-deep)]">
                   {adminCopy.tourDeparturesSeatsLeft(row.seatsLeft, row.capacity)}
                 </td>
-                <td className="max-w-[12rem] truncate px-2 py-2 text-xs text-[var(--ink-soft)]">
-                  {row.notes ?? "—"}
+                <td
+                  className="max-w-[min(12rem,28vw)] px-2 py-2 text-xs text-[var(--ink-soft)]"
+                  title={row.notes ?? undefined}
+                >
+                  <span className="line-clamp-2 break-words">{row.notes ?? "—"}</span>
                 </td>
                 <td className="px-2 py-2 text-right">
                   {!readOnly ? (
@@ -197,24 +202,27 @@ export function TourDeparturesPanel({
                         className="admin-btn admin-btn-ghost h-8 px-2 text-xs"
                         onClick={() => startEdit(row)}
                       >
-                        Edit
+                        {adminCopy.edit}
                       </button>
                       <button
                         type="button"
                         className="admin-btn admin-btn-ghost h-8 px-2 text-xs text-red-700"
                         onClick={() => {
-                          if (!window.confirm(`Remove departure ${row.departureDate}?`)) return;
+                          if (!window.confirm(adminCopy.tourDepartureDeleteConfirm(row.departureDate)))
+                            return;
                           void deleteTourDeparture(row.id)
                             .then(async () => {
                               await load();
                               onChanged?.();
                             })
                             .catch((err: unknown) => {
-                              setError(err instanceof Error ? err.message : "Delete failed");
+                              setError(
+                                err instanceof Error ? err.message : adminCopy.tourDeparturesDeleteFailed,
+                              );
                             });
                         }}
                       >
-                        Remove
+                        {adminCopy.remove}
                       </button>
                     </div>
                   ) : null}
@@ -231,7 +239,7 @@ export function TourDeparturesPanel({
             {loading ? (
               <tr>
                 <td colSpan={6} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
-                  Loading…
+                  {adminCopy.loading}
                 </td>
               </tr>
             ) : null}
@@ -246,7 +254,7 @@ export function TourDeparturesPanel({
         >
           <form onSubmit={(event) => void onSubmit(event)} className="contents">
             <label className="block text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
-              Departure date (YYYY-MM-DD)
+              {adminCopy.tourDepartureDateLabel}
               <input
                 required
                 type="date"
@@ -258,7 +266,7 @@ export function TourDeparturesPanel({
               />
             </label>
             <label className="block text-xs font-medium text-[var(--ink-soft)]">
-              Seat capacity
+              {adminCopy.tourDepartureCapacityLabel}
               <input
                 required
                 type="number"
@@ -272,7 +280,7 @@ export function TourDeparturesPanel({
               />
             </label>
             <label className="block text-xs font-medium text-[var(--ink-soft)]">
-              Manual booked (optional)
+              {adminCopy.tourDepartureManualBookedLabel}
               <input
                 type="number"
                 min={0}
@@ -288,7 +296,7 @@ export function TourDeparturesPanel({
               />
             </label>
             <label className="block text-xs font-medium text-[var(--ink-soft)] sm:col-span-2 lg:col-span-4">
-              Notes
+              {adminCopy.tourDepartureNotesLabel}
               <textarea
                 className="admin-input mt-1 min-h-[4rem]"
                 value={form.notes ?? ""}
@@ -301,7 +309,7 @@ export function TourDeparturesPanel({
               </button>
               {editingId ? (
                 <button type="button" className="admin-btn admin-btn-ghost" onClick={resetForm}>
-                  Cancel edit
+                  {adminCopy.cancelEdit}
                 </button>
               ) : null}
             </div>

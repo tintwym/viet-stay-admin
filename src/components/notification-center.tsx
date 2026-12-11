@@ -33,8 +33,18 @@ export function NotificationCenter({
         setOpen(false);
       }
     }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+      }
+    }
     document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   function handleOpenInquiry(id: string) {
@@ -57,6 +67,7 @@ export function NotificationCenter({
         onClick={() => setOpen((value) => !value)}
         className="admin-btn admin-btn-ghost relative h-9 px-3"
         aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={adminCopy.notificationsAria(count)}
       >
         <Bell className="size-4" aria-hidden />
@@ -68,14 +79,18 @@ export function NotificationCenter({
       </button>
 
       {open ? (
-        <div className="absolute top-full right-0 z-30 mt-2 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-lg">
+        <div
+          role="dialog"
+          aria-label={adminCopy.notificationsTitle}
+          className="absolute top-full right-0 z-30 mt-2 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-lg"
+        >
           <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
             <p className="text-sm font-semibold text-[var(--ink)]">{adminCopy.notificationsTitle}</p>
             {count > 0 ? (
               <button
                 type="button"
                 onClick={handleMarkAll}
-                className="text-xs font-semibold text-[var(--jade)] hover:text-[var(--jade-deep)]"
+                className="rounded-md text-xs font-semibold text-[var(--jade)] hover:text-[var(--jade-deep)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]"
               >
                 {adminCopy.notificationsMarkAll}
               </button>
@@ -90,7 +105,7 @@ export function NotificationCenter({
                   <button
                     type="button"
                     onClick={() => handleOpenInquiry(item.id)}
-                    className="w-full px-4 py-3 text-left hover:bg-[var(--mist)]/60"
+                    className="w-full px-4 py-3 text-left hover:bg-[var(--mist)]/60 focus-visible:outline-none focus-visible:bg-[var(--mist)]/80 focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-[var(--jade)]"
                   >
                     <p className="text-sm font-medium text-[var(--ink)]">{item.name}</p>
                     <p className="mt-0.5 text-xs text-[var(--ink-soft)]">

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatWhen } from "@/lib/format";
+import { adminCopy } from "@/lib/ui-copy";
 import { planSummaryEn, type TripPlanRow } from "@/lib/trip-plan-types";
 
 export type { TripPlanRow } from "@/lib/trip-plan-types";
@@ -17,7 +18,7 @@ export function PlansTable({
   if (rows.length === 0) {
     return (
       <div className="admin-panel px-4 py-16 text-center text-sm text-[var(--ink-soft)]">
-        No AI trip plans yet.
+        {adminCopy.plansEmpty}
       </div>
     );
   }
@@ -28,11 +29,11 @@ export function PlansTable({
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--line)] bg-[var(--mist)]/80 text-[11px] tracking-[0.08em] text-[var(--ink-soft)] uppercase">
             <tr>
-              <th className="px-4 py-3 font-medium">Summary</th>
-              <th className="px-4 py-3 font-medium">Source</th>
-              <th className="px-4 py-3 font-medium">Days</th>
-              <th className="px-4 py-3 font-medium">Estimate</th>
-              <th className="px-4 py-3 font-medium">Created</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.plansColSummary}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.plansColSource}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.plansColDays}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.plansColEstimate}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.plansColCreated}</th>
             </tr>
           </thead>
           <tbody>

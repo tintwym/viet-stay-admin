@@ -9,6 +9,7 @@ import {
   statusOf,
 } from "@/lib/format";
 import type { AdminBooking } from "@/lib/api";
+import { adminCopy } from "@/lib/ui-copy";
 
 export function InquiryTable({
   rows,
@@ -37,7 +38,7 @@ export function InquiryTable({
   if (rows.length === 0) {
     return (
       <div className="admin-panel px-4 py-16 text-center text-sm text-[var(--ink-soft)]">
-        No inquiries match this view.
+        {adminCopy.inquiriesEmpty}
       </div>
     );
   }
@@ -62,18 +63,18 @@ export function InquiryTable({
                         !allSelected,
                       )
                     }
-                    aria-label="Select all rows"
+                    aria-label={adminCopy.selectAllRowsAria}
                     className="size-4 rounded border-[var(--line)] accent-[var(--jade)]"
                     onClick={(e) => e.stopPropagation()}
                   />
                 </th>
               ) : null}
-              <th className="px-4 py-3 font-medium">Guest</th>
-              <th className="px-4 py-3 font-medium">Stay / tour</th>
-              <th className="px-4 py-3 font-medium">Dates</th>
-              <th className="px-4 py-3 font-medium">Guests</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Activity</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.inquiryColGuest}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.inquiryColStayTour}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.inquiryColDates}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.inquiryColGuests}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.inquiryColStatus}</th>
+              <th className="px-4 py-3 font-medium">{adminCopy.inquiryColActivity}</th>
             </tr>
           </thead>
           <tbody>

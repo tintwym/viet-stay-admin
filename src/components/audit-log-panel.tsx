@@ -7,7 +7,7 @@ import type { AdminAuditEntry } from "@/lib/api";
 export function AuditLogPanel({ entries }: { entries: AdminAuditEntry[] }) {
   return (
     <section className="admin-panel overflow-hidden">
-      <div className="border-b border-[var(--line)] px-5 py-4">
+      <div className="admin-panel-head">
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           {adminCopy.auditTitle}
         </h2>
@@ -20,11 +20,11 @@ export function AuditLogPanel({ entries }: { entries: AdminAuditEntry[] }) {
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-[var(--line)] bg-[var(--mist)]/80 text-[11px] tracking-[0.08em] text-[var(--ink-soft)] uppercase">
               <tr>
-                <th className="px-4 py-3 font-medium">When</th>
-                <th className="px-4 py-3 font-medium">Who</th>
-                <th className="px-4 py-3 font-medium">Action</th>
-                <th className="px-4 py-3 font-medium">Entity</th>
-                <th className="px-4 py-3 font-medium">Detail</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.auditColWhen}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.auditColWho}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.auditColAction}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.auditColEntity}</th>
+                <th className="px-4 py-3 font-medium">{adminCopy.auditColDetail}</th>
               </tr>
             </thead>
             <tbody>
@@ -42,8 +42,11 @@ export function AuditLogPanel({ entries }: { entries: AdminAuditEntry[] }) {
                     <span className="text-[var(--ink-soft)]">{row.entityType}</span>
                     <span className="mt-0.5 block font-mono text-[var(--ink)]">{row.entityId}</span>
                   </td>
-                  <td className="max-w-[14rem] truncate px-4 py-2.5 text-xs text-[var(--ink-soft)]">
-                    {row.detail ?? "—"}
+                  <td
+                    className="max-w-[min(14rem,30vw)] px-4 py-2.5 text-xs text-[var(--ink-soft)]"
+                    title={row.detail ?? undefined}
+                  >
+                    <span className="line-clamp-2 break-words">{row.detail ?? "—"}</span>
                   </td>
                 </tr>
               ))}
