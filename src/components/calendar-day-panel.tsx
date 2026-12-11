@@ -136,18 +136,22 @@ export function CalendarDayPanel({
                     <section>
                       <h3 className="admin-meta">{adminCopy.calendarBlocksHeading(blocks.length)}</h3>
                       <ul className="mt-2 space-y-2">
-                        {blocks.map((block) => (
+                        {blocks.map((block) => {
+                          const stayTitle =
+                            labels[`homestay:${block.slug}`] || block.slug;
+                          return (
                           <li
                             key={block.id}
                             className="rounded-xl border border-[color-mix(in_oklab,var(--lantern)_30%,transparent)] bg-[color-mix(in_oklab,var(--lantern)_10%,white)] px-3 py-2.5 text-sm"
                           >
-                            <p className="font-medium text-[var(--ink)]">{block.slug}</p>
+                            <p className="font-medium text-[var(--ink)]">{stayTitle}</p>
                             <p className="text-xs text-[var(--ink-soft)]">
-                              {block.start} → {block.end}
+                              {block.slug} · {block.start} → {block.end}
                               {block.reason ? ` · ${block.reason}` : ""}
                             </p>
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
                     </section>
                   ) : null}

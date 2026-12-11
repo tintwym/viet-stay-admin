@@ -85,9 +85,31 @@ export function OpsPanel({
   onOpenInquiry?: (id: string) => void;
 }) {
   const stayOptions = useMemo(() => stays.map((stay) => stay.slug), [stays]);
+
+  const stayTitleBySlug = useMemo(() => {
+    const map = new Map<string, string>();
+    stays.forEach((stay) => {
+      const fromCatalog = stay.title?.en?.trim();
+      const fromLabels = labels[`homestay:${stay.slug}`]?.trim();
+      map.set(stay.slug, fromCatalog || fromLabels || stay.slug);
+    });
+    return map;
+  }, [stays, labels]);
+
+  const stayLabel = (slug: string | null | undefined) => {
+    if (!slug) return "?";
+    return stayTitleBySlug.get(slug) ?? labels[`homestay:${slug}`] ?? slug;
+  };
+
   const stayFilterItems = useMemo(
-    () => [{ value: "all", label: "All stays" }, ...stayOptions.map((slug) => ({ value: slug, label: slug }))],
-    [stayOptions],
+    () => [
+      { value: "all", label: "All stays" },
+      ...stays.map((stay) => {
+        const title = stayTitleBySlug.get(stay.slug) ?? stay.slug;
+        return { value: stay.slug, label: `${title} · ${stay.slug}` };
+      }),
+    ],
+    [stays, stayTitleBySlug],
   );
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
@@ -422,11 +444,15 @@ export function OpsPanel({
               const bookingCount = events?.bookings.length ?? 0;
               const titles: string[] = [];
               events?.blocks.forEach((b) => {
-                titles.push(`Block ${b.slug}: ${b.start} → ${b.end}${b.reason ? ` (${b.reason})` : ""}`);
+                titles.push(
+                  `Block ${stayLabel(b.slug)}: ${b.start} → ${b.end}${b.reason ? ` (${b.reason})` : ""}`,
+                );
               });
               events?.bookings.forEach((b) => {
-                const slug = staySlugFromSelection(b.selection) ?? "?";
-                titles.push(`Confirmed ${slug}: ${b.name} (${b.checkIn} → ${b.checkOut})`);
+                const slug = staySlugFromSelection(b.selection);
+                titles.push(
+                  `Confirmed ${stayLabel(slug)}: ${b.name} (${b.checkIn} → ${b.checkOut})`,
+                );
               });
               const isSelected = selectedDay === day.iso;
               return (
@@ -452,14 +478,14 @@ export function OpsPanel({
                     {blockCount > 0 ? (
                       <span className="truncate rounded px-0.5 text-[9px] leading-tight text-[var(--status-new-fg)] bg-[color-mix(in_oklab,var(--lantern)_22%,white)]">
                         {stayCalendarFilter === "all" && blockCount === 1
-                          ? `Block · ${events!.blocks[0]!.slug}`
+                          ? `Block · ${stayLabel(events!.blocks[0]!.slug)}`
                           : `Block${blockCount > 1 ? ` ×${blockCount}` : ""}`}
                       </span>
                     ) : null}
                     {bookingCount > 0 ? (
                       <span className="truncate rounded px-0.5 text-[9px] leading-tight text-[var(--status-confirmed-fg)] bg-[color-mix(in_oklab,var(--jade)_18%,white)]">
                         {stayCalendarFilter === "all" && bookingCount === 1
-                          ? `Stay · ${staySlugFromSelection(events!.bookings[0]!.selection)}`
+                          ? `Stay · ${stayLabel(staySlugFromSelection(events!.bookings[0]!.selection))}`
                           : `Booked${bookingCount > 1 ? ` ×${bookingCount}` : ""}`}
                       </span>
                     ) : null}
@@ -542,7 +568,10 @@ export function OpsPanel({
           ) : (
             <Select
               required
-              items={stayOptions.map((slug) => ({ value: slug, label: slug }))}
+              items={stayOptions.map((slug) => ({
+                value: slug,
+                label: `${stayLabel(slug)} · ${slug}`,
+              }))}
               value={blockForm.slug || stayOptions[0] || null}
               onValueChange={(value) => {
                 if (value == null) return;
@@ -550,15 +579,18 @@ export function OpsPanel({
               }}
               disabled={readOnly}
             >
-              <SelectTrigger aria-label="Stay slug for block">
+              <SelectTrigger aria-label="Stay for calendar block">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {stayOptions.map((slug) => (
-                  <SelectItem key={slug} value={slug} title={slug}>
-                    {slug}
-                  </SelectItem>
-                ))}
+                {stayOptions.map((slug) => {
+                  const title = stayLabel(slug);
+                  return (
+                    <SelectItem key={slug} value={slug} title={`${title} · ${slug}`}>
+                      {title} · {slug}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           )}
