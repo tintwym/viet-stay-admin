@@ -42,7 +42,6 @@ export function DashboardShell({
   onRefresh,
   onLogout,
   refreshing,
-  system,
   session,
   bookings = [],
   unseenInquiryCount = 0,
@@ -54,7 +53,6 @@ export function DashboardShell({
   onRefresh: () => void;
   onLogout: () => void;
   refreshing: boolean;
-  system: { gemini: boolean; database: boolean; telegram: boolean; email: boolean };
   session?: { email: string | null; role: string | null };
   bookings?: AdminBooking[];
   unseenInquiryCount?: number;
@@ -151,71 +149,32 @@ export function DashboardShell({
           })}
         </nav>
 
-        {session?.email || session?.role ? (
-          <div className="relative border-t border-white/10 px-5 py-4">
-            <p className="text-[10px] tracking-[0.14em] text-white/40 uppercase">Signed in</p>
-            <p className="mt-2 truncate text-sm text-white/90">{session.email ?? "Admin"}</p>
-            {session.role ? (
-              <span className="mt-2 inline-flex rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/85 uppercase">
-                {roleLabel(session.role)}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="relative mt-auto border-t border-white/10 px-5 py-5">
-          <p className="text-[10px] tracking-[0.14em] text-white/40 uppercase">System</p>
-          <dl className="mt-3 space-y-2 text-xs text-white/70">
-            {(
-              [
-                ["Gemini", system.gemini],
-                ["Database", system.database],
-                ["Telegram", system.telegram],
-                ["Email", system.email],
-              ] as const
-            ).map(([label, on]) => (
-              <div key={label} className="flex items-center justify-between gap-2">
-                <dt>{label}</dt>
-                <dd className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`size-1.5 rounded-full ${on ? "bg-[var(--lantern)]" : "bg-white/25"}`}
-                    aria-hidden
-                  />
-                  {on ? "On" : "Off"}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-4 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={onRefresh}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-white/15 text-sm text-white/85 hover:bg-white/8"
-            >
-              <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden />
-              Refresh data
-            </button>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm text-white hover:bg-white/15"
-            >
-              <LogOut className="size-3.5" aria-hidden />
-              Sign out
-            </button>
-          </div>
+        <div className="relative mt-auto space-y-2 border-t border-white/10 px-5 py-5">
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-sm text-white/85 hover:bg-white/8"
+          >
+            <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-white/10 text-sm text-white hover:bg-white/15"
+          >
+            <LogOut className="size-3.5" aria-hidden />
+            Sign out
+          </button>
         </div>
       </aside>
 
       <div className="min-w-0">
         <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_82%,white)] px-6 py-3.5 backdrop-blur-md">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="admin-meta">An Việt admin</p>
-              <h1 className="mt-0.5 font-[family-name:var(--font-display),serif] text-2xl tracking-tight text-[var(--jade-deep)]">
-                {SECTION_TITLE[section]}
-              </h1>
-            </div>
+            <h1 className="font-[family-name:var(--font-display),serif] text-2xl tracking-tight text-[var(--jade-deep)]">
+              {SECTION_TITLE[section]}
+            </h1>
             <div className="flex items-center justify-end gap-2">
               {onOpenInquiry ? (
                 <NotificationCenter bookings={bookings} onOpenInquiry={onOpenInquiry} />
@@ -230,31 +189,6 @@ export function DashboardShell({
                   ) : null}
                 </div>
               ) : null}
-              <div className="flex items-center gap-1.5">
-                {(
-                  [
-                    ["AI", system.gemini],
-                    ["DB", system.database],
-                    ["TG", system.telegram],
-                    ["Mail", system.email],
-                  ] as const
-                ).map(([label, on]) => (
-                  <span
-                    key={label}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide uppercase ${
-                      on
-                        ? "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-fg)]"
-                        : "bg-[var(--mist-deep)] text-[var(--ink-soft)]"
-                    }`}
-                  >
-                    <span
-                      className={`size-1.5 rounded-full ${on ? "bg-[var(--jade)]" : "bg-[var(--ink-soft)]/40"}`}
-                      aria-hidden
-                    />
-                    {label}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
         </header>

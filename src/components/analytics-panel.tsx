@@ -23,6 +23,7 @@ import {
 } from "@/lib/pdf-export";
 import type { TripPlanRow } from "@/lib/trip-plan-types";
 import { adminCopy } from "@/lib/ui-copy";
+import { FunnelBars, HorizontalBars, LineDualChart } from "@/components/admin-charts";
 import { KpiGrid } from "@/components/kpi-grid";
 
 type RangePreset = "7" | "30" | "90" | "custom";
@@ -138,53 +139,59 @@ export function AnalyticsPanel({
     ];
   }, [analytics]);
 
-  const funnelMax = Math.max(analytics?.inquiries ?? 1, 1);
   const funnelSteps = analytics
     ? [
         {
           key: "inquiries",
           label: adminCopy.funnelInquiries,
           value: analytics.inquiries,
-          pct: 100,
+          hint: "100%",
         },
         {
           key: "replied",
           label: adminCopy.funnelReplied,
           value: analytics.statusReplied + analytics.statusConfirmed + analytics.statusClosed,
-          pct: analytics.repliedRate,
+          hint: adminCopy.funnelConversion(analytics.repliedRate),
         },
         {
           key: "confirmed",
           label: adminCopy.funnelConfirmed,
           value: analytics.statusConfirmed + analytics.statusClosed,
-          pct: analytics.confirmRate,
+          hint: adminCopy.funnelConversion(analytics.confirmRate),
         },
         {
           key: "closed",
           label: adminCopy.funnelClosed,
           value: analytics.statusClosed,
-          pct:
+          hint: adminCopy.funnelConversion(
             analytics.inquiries > 0
               ? Math.round((analytics.statusClosed / analytics.inquiries) * 100)
               : 0,
+          ),
         },
       ]
     : [];
 
   const interestBars = analytics
     ? [
-        { key: "tour", label: "Tour", value: analytics.interestMix.tour },
-        { key: "homestay", label: "Stay", value: analytics.interestMix.homestay },
-        { key: "both", label: "Both", value: analytics.interestMix.both },
-        { key: "package", label: "Package", value: analytics.interestMix.package },
+        { label: "Tour", value: analytics.interestMix.tour, color: "var(--jade)" },
+        {
+          label: "Stay",
+          value: analytics.interestMix.homestay,
+          color: "color-mix(in oklab, var(--jade) 55%, var(--lagoon))",
+        },
+        {
+          label: "Both",
+          value: analytics.interestMix.both,
+          color: "var(--lagoon)",
+        },
+        {
+          label: "Package",
+          value: analytics.interestMix.package,
+          color: "var(--lantern)",
+        },
       ]
     : [];
-  const interestMax = Math.max(...interestBars.map((b) => b.value), 1);
-
-  const volumeMax = Math.max(
-    ...(analytics?.dailyVolume.map((d) => Math.max(d.inquiries, d.plans)) ?? [1]),
-    1,
-  );
 
   function exportCsv() {
     setExporting(true);
@@ -314,6 +321,34 @@ export function AnalyticsPanel({
             <div className="space-y-5">
               <KpiGrid items={kpiItems} />
 
+              <div className="rounded-xl border border-[var(--line)] bg-white/80 p-4">
+                <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
+                  {adminCopy.analyticsVolumeTitle}
+                </h3>
+                <p className="mt-1 text-xs text-[var(--ink-soft)]">
+                  {adminCopy.analyticsVolumeHint}
+                </p>
+                <div className="mt-4">
+                  <LineDualChart
+                    labels={analytics.dailyVolume.map((d) => d.date)}
+                    series={[
+                      {
+                        key: "inquiries",
+                        label: "Inquiries",
+                        color: "var(--jade)",
+                        values: analytics.dailyVolume.map((d) => d.inquiries),
+                      },
+                      {
+                        key: "plans",
+                        label: "Plans",
+                        color: "var(--lantern)",
+                        values: analytics.dailyVolume.map((d) => d.plans),
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="rounded-xl border border-[var(--line)] bg-white/80 p-4">
                   <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
@@ -322,29 +357,8 @@ export function AnalyticsPanel({
                   <p className="mt-1 text-xs text-[var(--ink-soft)]">
                     {adminCopy.funnelAvgNights(analytics.avgNights)}
                   </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {funnelSteps.map((step) => {
-                      const barWidth = Math.max(8, Math.round((step.value / funnelMax) * 100));
-                      return (
-                        <div key={step.key}>
-                          <p className="admin-meta">{step.label}</p>
-                          <p className="mt-1 font-[family-name:var(--font-display),serif] text-xl tabular-nums text-[var(--jade-deep)]">
-                            {step.value}
-                          </p>
-                          {step.key !== "inquiries" ? (
-                            <p className="mt-0.5 text-xs text-[var(--ink-soft)]">
-                              {adminCopy.funnelConversion(step.pct)}
-                            </p>
-                          ) : null}
-                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--mist-deep)]">
-                            <div
-                              className="h-full rounded-full bg-[var(--jade)]"
-                              style={{ width: `${barWidth}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="mt-4">
+                    <FunnelBars steps={funnelSteps} />
                   </div>
                 </div>
 
@@ -352,73 +366,9 @@ export function AnalyticsPanel({
                   <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
                     {adminCopy.analyticsInterestTitle}
                   </h3>
-                  <ul className="mt-4 space-y-3">
-                    {interestBars.map((bar) => (
-                      <li key={bar.key}>
-                        <div className="flex items-baseline justify-between text-sm">
-                          <span className="text-[var(--ink-soft)]">{bar.label}</span>
-                          <span className="tabular-nums font-medium text-[var(--jade-deep)]">
-                            {bar.value}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--mist-deep)]">
-                          <div
-                            className="h-full rounded-full bg-[color-mix(in_oklab,var(--jade)_70%,var(--lantern))]"
-                            style={{
-                              width: `${Math.max(4, Math.round((bar.value / interestMax) * 100))}%`,
-                            }}
-                          />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[var(--line)] bg-white/80 p-4">
-                <div className="flex flex-wrap items-end justify-between gap-2">
-                  <div>
-                    <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
-                      {adminCopy.analyticsVolumeTitle}
-                    </h3>
-                    <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                      {adminCopy.analyticsVolumeHint}
-                    </p>
+                  <div className="mt-4">
+                    <HorizontalBars items={interestBars} />
                   </div>
-                  <div className="flex gap-3 text-[10px] tracking-wide text-[var(--ink-soft)] uppercase">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-[var(--jade)]" aria-hidden />
-                      Inquiries
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-[var(--lantern)]" aria-hidden />
-                      Plans
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 flex h-28 items-end gap-px overflow-x-auto">
-                  {analytics.dailyVolume.map((day) => {
-                    const inqH = Math.max(2, Math.round((day.inquiries / volumeMax) * 100));
-                    const planH = Math.max(2, Math.round((day.plans / volumeMax) * 100));
-                    return (
-                      <div
-                        key={day.date}
-                        className="flex min-w-[6px] flex-1 flex-col items-center justify-end gap-0.5"
-                        title={`${day.date}: ${day.inquiries} inquiries, ${day.plans} plans`}
-                      >
-                        <div className="flex w-full items-end justify-center gap-px" style={{ height: "100%" }}>
-                          <div
-                            className="w-[45%] rounded-t-sm bg-[var(--jade)]"
-                            style={{ height: `${inqH}%` }}
-                          />
-                          <div
-                            className="w-[45%] rounded-t-sm bg-[var(--lantern)]"
-                            style={{ height: `${planH}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
 
@@ -427,21 +377,14 @@ export function AnalyticsPanel({
                   <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
                     {adminCopy.analyticsTopTitle}
                   </h3>
-                  <ul className="mt-3 divide-y divide-[var(--line)]">
-                    {analytics.topSelections.map((item) => (
-                      <li
-                        key={item.key}
-                        className="flex items-center justify-between gap-3 py-2 text-sm"
-                      >
-                        <span className="min-w-0 truncate text-[var(--ink)]">
-                          {labels[item.key] ?? item.key}
-                        </span>
-                        <span className="tabular-nums font-medium text-[var(--jade-deep)]">
-                          {item.count}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-4">
+                    <HorizontalBars
+                      items={analytics.topSelections.map((item) => ({
+                        label: labels[item.key] ?? item.key,
+                        value: item.count,
+                      }))}
+                    />
+                  </div>
                 </div>
               ) : null}
             </div>

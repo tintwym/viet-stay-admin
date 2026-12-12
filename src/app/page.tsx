@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { BellOff, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { DashboardShell, type DashboardSection } from "@/components/dashboard-shell";
 import { GuestsPanel } from "@/components/guests-panel";
 import { InquiryDrawer } from "@/components/inquiry-drawer";
@@ -28,7 +28,6 @@ import {
   deleteBooking,
   fetchAdminBookings,
   fetchAdminGuests,
-  fetchAdminHealth,
   fetchAdminRedemptions,
   fetchAdminTripPlans,
   fetchAdminUsers,
@@ -38,7 +37,6 @@ import {
   fetchStayReviews,
   fetchHomestays,
   fetchPackages,
-  fetchNotifyChannels,
   fetchTours,
   getAdminEmail,
   getAdminRole,
@@ -65,8 +63,6 @@ import { downloadCsv, inquiriesToCsv } from "@/lib/csv-export";
 import { downloadInquiriesPdf } from "@/lib/pdf-export";
 import { markInquirySeen, unseenInquiryCount } from "@/lib/inquiry-notifications";
 
-type Health = Awaited<ReturnType<typeof fetchAdminHealth>>;
-type Channels = Awaited<ReturnType<typeof fetchNotifyChannels>>;
 type Filter = BookingStatus | "all";
 
 export default function AdminHomePage() {
@@ -78,8 +74,6 @@ export default function AdminHomePage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [health, setHealth] = useState<Health | null>(null);
-  const [channels, setChannels] = useState<Channels | null>(null);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [plans, setPlans] = useState<TripPlanRow[]>([]);
@@ -112,8 +106,6 @@ export default function AdminHomePage() {
   function resetSession() {
     setBookings([]);
     setPlans([]);
-    setHealth(null);
-    setChannels(null);
     setGuests([]);
     setRedemptions([]);
     setBlocks([]);
@@ -151,8 +143,6 @@ export default function AdminHomePage() {
     // Clear dashboard data after logout/401 — do not touch login loading state.
     setBookings([]);
     setPlans([]);
-    setHealth(null);
-    setChannels(null);
     setGuests([]);
     setRedemptions([]);
     setBlocks([]);
@@ -197,10 +187,8 @@ export default function AdminHomePage() {
       setConsoleStatusHint(adminCopy.loadingConsole);
 
       const resourceNames = [
-        "Health",
         "Inquiries",
         "Trip plans",
-        "Notify channels",
         "Booking targets",
         "Guests",
         "Redemptions",
@@ -214,10 +202,8 @@ export default function AdminHomePage() {
       ] as const;
 
       const results = await Promise.allSettled([
-        fetchAdminHealth(),
         fetchAdminBookings(),
         fetchAdminTripPlans(),
-        fetchNotifyChannels(),
         fetchBookingTargets(),
         fetchAdminGuests(),
         fetchAdminRedemptions(),
@@ -257,27 +243,25 @@ export default function AdminHomePage() {
         return;
       }
 
-      setHealth(value(0, null));
-      setBookings(value(1, []));
-      setPlans(value(2, []) as TripPlanRow[]);
-      setChannels(value(3, null));
+      setBookings(value(0, []));
+      setPlans(value(1, []) as TripPlanRow[]);
       setLabels(
         Object.fromEntries(
-          value(4, [] as Awaited<ReturnType<typeof fetchBookingTargets>>).map((t) => [
+          value(2, [] as Awaited<ReturnType<typeof fetchBookingTargets>>).map((t) => [
             t.value,
             t.label.en,
           ]),
         ),
       );
-      setGuests(value(5, []));
-      setRedemptions(value(6, []));
-      setBlocks(value(7, []));
-      setTours(value(8, []));
-      setStays(value(9, []));
-      setPackages(value(10, []));
-      setAdmins(value(11, []));
-      setAuditLog(value(12, []));
-      setStayReviews(value(13, []));
+      setGuests(value(3, []));
+      setRedemptions(value(4, []));
+      setBlocks(value(5, []));
+      setTours(value(6, []));
+      setStays(value(7, []));
+      setPackages(value(8, []));
+      setAdmins(value(9, []));
+      setAuditLog(value(10, []));
+      setStayReviews(value(11, []));
 
       if (failures.length > 0) {
         setError(adminCopy.loadFailedNamed(failures.map((item) => item.name).join(", ")));
@@ -551,12 +535,6 @@ export default function AdminHomePage() {
         onLogout={onLogout}
         refreshing={refreshing}
         session={{ email: adminEmail, role: adminRole }}
-        system={{
-          gemini: !!health?.aiConfigured,
-          database: !!health?.database,
-          telegram: !!channels?.telegram,
-          email: !!channels?.email,
-        }}
         bookings={bookings}
         unseenInquiryCount={unseenCount}
         onOpenInquiry={openInquiryById}
@@ -573,13 +551,6 @@ export default function AdminHomePage() {
             className="admin-rise mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
             {error}
-          </p>
-        ) : null}
-
-        {channels && !channels.telegram && !channels.email ? (
-          <p className="admin-rise mb-4 flex items-start gap-2 rounded-xl border border-[color-mix(in_oklab,var(--lantern)_35%,transparent)] bg-[var(--status-new-bg)] px-4 py-3 text-xs text-[var(--status-new-fg)]">
-            <BellOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {adminCopy.alertsOff}
           </p>
         ) : null}
 
@@ -661,8 +632,6 @@ export default function AdminHomePage() {
                     onSelect={selectInquiry}
                   />
                 </section>
-
-                <AuditLogPanel entries={auditLog.slice(0, 8)} />
               </div>
             ) : null}
 
