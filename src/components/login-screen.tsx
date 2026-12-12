@@ -1,7 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect } from "react";
-import { CheckCircle2, Inbox, Loader2, Sparkles } from "lucide-react";
+import { FormEvent, useEffect, useState } from "react";
+import { CheckCircle2, Eye, EyeOff, Inbox, Loader2, Sparkles } from "lucide-react";
 import { wakeApi } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
 
@@ -24,6 +24,8 @@ export function LoginScreen({
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+
   useEffect(() => {
     wakeApi();
   }, []);
@@ -129,14 +131,29 @@ export function LoginScreen({
             </label>
             <label className="block text-sm font-medium text-[var(--ink)]">
               {adminCopy.loginPasswordLabel}
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => onPasswordChange(e.target.value)}
-                autoComplete="current-password"
-                className="admin-input mt-2"
-                required
-              />
+              <span className="relative mt-2 block">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => onPasswordChange(e.target.value)}
+                  autoComplete="current-password"
+                  className="admin-input pr-11"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((open) => !open)}
+                  className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ink-soft)] transition hover:bg-[var(--mist)] hover:text-[var(--ink)]"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" aria-hidden />
+                  ) : (
+                    <Eye className="size-4" aria-hidden />
+                  )}
+                </button>
+              </span>
             </label>
             {error ? (
               <p className="text-sm text-red-700" role="alert">
