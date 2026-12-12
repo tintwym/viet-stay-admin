@@ -34,7 +34,7 @@ export function computeFunnelStats(
     const status = statusOf(item);
     if (status === "replied") replied += 1;
     else if (status === "confirmed") confirmed += 1;
-    else if (status === "closed") closed += 1;
+    else if (status === "closed" || status === "canceled") closed += 1;
 
     nightSum += nightsBetween(item.checkIn, item.checkOut);
     const key = item.selection ?? item.interest;

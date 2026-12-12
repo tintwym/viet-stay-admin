@@ -291,6 +291,7 @@ export default function AdminHomePage() {
       replied: 0,
       confirmed: 0,
       closed: 0,
+      canceled: 0,
     };
     bookings.forEach((item) => {
       result[statusOf(item)] += 1;
@@ -639,7 +640,7 @@ export default function AdminHomePage() {
               <section className="admin-rise space-y-3">
                 <div className="sticky top-[3.25rem] z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-3 py-3 backdrop-blur-md">
                   <div className="flex flex-wrap gap-1.5">
-                    {(["new", "replied", "confirmed", "closed", "all"] as const).map((key) => (
+                    {(["new", "replied", "confirmed", "closed", "canceled", "all"] as const).map((key) => (
                       <button
                         key={key}
                         type="button"

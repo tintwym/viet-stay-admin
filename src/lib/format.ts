@@ -87,4 +87,5 @@ export const STATUS_STYLE: Record<BookingStatus, string> = {
   replied: "bg-[var(--status-replied-bg)] text-[var(--status-replied-fg)]",
   confirmed: "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-fg)]",
   closed: "bg-[var(--status-closed-bg)] text-[var(--status-closed-fg)]",
+  canceled: "bg-[var(--status-closed-bg)] text-[var(--status-closed-fg)]",
 };

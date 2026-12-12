@@ -256,8 +256,36 @@ export async function adminLogin(password: string, email?: string) {
   );
 }
 
-export const BOOKING_STATUSES = ["new", "replied", "confirmed", "closed"] as const;
+export const BOOKING_STATUSES = [
+  "new",
+  "replied",
+  "confirmed",
+  "closed",
+  "canceled",
+] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export type PromoCode = {
+  id: string;
+  code: string;
+  discountUsd: number;
+  maxRedemptions: number;
+  usedCount: number;
+  active: boolean;
+  expiresAt: string | null;
+  note: string | null;
+  createdAt: string;
+};
+
+export type PriceAlertAdmin = {
+  id: string;
+  userId: string;
+  kind: string;
+  slug: string;
+  email: string;
+  createdAt: string;
+  active: boolean;
+};
 
 export type AdminBooking = {
   id: string;
@@ -634,6 +662,50 @@ export type AppAlertRequest = {
 
 export function fetchAdminAlerts() {
   return request<AppAlert[]>("/api/admin/alerts");
+}
+
+export function fetchAdminPromos() {
+  return request<PromoCode[]>("/api/admin/promos");
+}
+
+export function createAdminPromo(payload: {
+  code: string;
+  discountUsd: number;
+  maxRedemptions: number;
+  active?: boolean;
+  expiresAt?: string | null;
+  note?: string | null;
+}) {
+  return request<PromoCode>("/api/admin/promos", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminPromo(
+  id: string,
+  payload: {
+    discountUsd?: number;
+    maxRedemptions?: number;
+    active?: boolean;
+    expiresAt?: string | null;
+    note?: string | null;
+  },
+) {
+  return request<PromoCode>(`/api/admin/promos/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminPromo(id: string) {
+  return request<{ ok: true }>(`/api/admin/promos/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchAdminPriceAlerts() {
+  return request<PriceAlertAdmin[]>("/api/admin/price-alerts");
 }
 
 export function createAdminAlert(payload: AppAlertRequest) {
