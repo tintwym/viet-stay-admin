@@ -287,6 +287,29 @@ export type PriceAlertAdmin = {
   active: boolean;
 };
 
+export type PaymentCreditAdmin = {
+  id: string;
+  userId: string;
+  bookingId: string | null;
+  amountUsd: number;
+  kind: string;
+  status: string;
+  note: string | null;
+  opsNote?: string | null;
+  stripeRefundId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InquiryMessageAdmin = {
+  id: string;
+  bookingId: string;
+  sender: string;
+  body: string;
+  createdAt: string;
+  adminEmail?: string | null;
+};
+
 export type AdminBooking = {
   id: string;
   name: string;
@@ -706,6 +729,40 @@ export function deleteAdminPromo(id: string) {
 
 export function fetchAdminPriceAlerts() {
   return request<PriceAlertAdmin[]>("/api/admin/price-alerts");
+}
+
+export function fetchAdminCredits() {
+  return request<PaymentCreditAdmin[]>("/api/admin/credits");
+}
+
+export function issueBookingCredit(
+  bookingId: string,
+  payload: { amountUsd: number; kind: string; note?: string },
+) {
+  return request<PaymentCreditAdmin>(
+    `/api/admin/bookings/${encodeURIComponent(bookingId)}/credit`,
+    { method: "POST", body: JSON.stringify(payload) },
+  );
+}
+
+export function updateAdminCreditStatus(id: string, status: string) {
+  return request<PaymentCreditAdmin>(`/api/admin/credits/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function fetchAdminBookingMessages(bookingId: string) {
+  return request<InquiryMessageAdmin[]>(
+    `/api/admin/bookings/${encodeURIComponent(bookingId)}/messages`,
+  );
+}
+
+export function postAdminBookingMessage(bookingId: string, body: string) {
+  return request<InquiryMessageAdmin>(
+    `/api/admin/bookings/${encodeURIComponent(bookingId)}/messages`,
+    { method: "POST", body: JSON.stringify({ body }) },
+  );
 }
 
 export function createAdminAlert(payload: AppAlertRequest) {

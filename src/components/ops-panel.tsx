@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
 import { AlertsPanel } from "@/components/alerts-panel";
+import { CreditsPanel } from "@/components/credits-panel";
 import { PromosPanel } from "@/components/promos-panel";
 import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
 import { PackageEditor } from "@/components/package-editor";
@@ -744,6 +745,7 @@ export function OpsPanel({
       <div id="ops-alerts" className="scroll-mt-28">
         <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
         <PromosPanel readOnly={readOnly} onChanged={onChanged} />
+        <CreditsPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
 
       <section id="ops-catalog" className="admin-panel scroll-mt-28 p-5">

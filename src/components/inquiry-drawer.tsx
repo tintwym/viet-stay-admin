@@ -14,7 +14,17 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { createBookingGuestShare, getGuestSiteUrl, type ReplyChannel } from "@/lib/api";
+import {
+  BOOKING_STATUSES,
+  createBookingGuestShare,
+  fetchAdminBookingMessages,
+  getGuestSiteUrl,
+  postAdminBookingMessage,
+  type AdminBooking,
+  type BookingStatus,
+  type InquiryMessageAdmin,
+  type ReplyChannel,
+} from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
   buildInquiryMailBody,
@@ -24,7 +34,6 @@ import {
   statusOf,
   whatsappHref,
 } from "@/lib/format";
-import { BOOKING_STATUSES, type AdminBooking, type BookingStatus } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
@@ -70,6 +79,9 @@ export function InquiryDrawer({
   const open = inquiry != null;
   const [hostNotes, setHostNotes] = useState("");
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [thread, setThread] = useState<InquiryMessageAdmin[]>([]);
+  const [reply, setReply] = useState("");
+  const [threadBusy, setThreadBusy] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -80,6 +92,12 @@ export function InquiryDrawer({
   useEffect(() => {
     setHostNotes(inquiry?.hostItineraryNotes ?? "");
     setShareNote(null);
+    setReply("");
+    setThread([]);
+    if (!inquiry?.id) return;
+    void fetchAdminBookingMessages(inquiry.id)
+      .then(setThread)
+      .catch(() => setThread([]));
   }, [inquiry?.id, inquiry?.hostItineraryNotes]);
 
   useEffect(() => {
@@ -476,6 +494,56 @@ export function InquiryDrawer({
                   placeholder={adminCopy.hostNotesPlaceholder}
                 />
               </label>
+
+              <div className="rounded-xl border border-[var(--line)] bg-white p-4">
+                <p className="admin-meta">In-app thread</p>
+                <ul className="mt-3 max-h-40 space-y-2 overflow-y-auto text-sm">
+                  {thread.length === 0 ? (
+                    <li className="text-[var(--ink-soft)]">No messages yet.</li>
+                  ) : (
+                    thread.map((item) => (
+                      <li key={item.id}>
+                        <span className="font-medium capitalize text-[var(--ink)]">{item.sender}</span>
+                        <span className="text-[var(--ink-soft)]">
+                          {" "}
+                          · {item.createdAt.slice(0, 16)}
+                        </span>
+                        <p className="mt-0.5 whitespace-pre-wrap">{item.body}</p>
+                      </li>
+                    ))
+                  )}
+                </ul>
+                {!readOnly ? (
+                  <div className="mt-3 space-y-2">
+                    <textarea
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      rows={2}
+                      className="admin-input resize-y"
+                      placeholder="Reply in-app…"
+                    />
+                    <button
+                      type="button"
+                      disabled={threadBusy || !reply.trim()}
+                      className="admin-btn admin-btn-ghost"
+                      onClick={() => {
+                        if (!inquiry) return;
+                        setThreadBusy(true);
+                        void postAdminBookingMessage(inquiry.id, reply.trim())
+                          .then(() => fetchAdminBookingMessages(inquiry.id))
+                          .then((next) => {
+                            setThread(next);
+                            setReply("");
+                          })
+                          .catch(() => undefined)
+                          .finally(() => setThreadBusy(false));
+                      }}
+                    >
+                      Send reply
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2 border-t border-[var(--line)] bg-white/80 px-5 py-4 backdrop-blur">
