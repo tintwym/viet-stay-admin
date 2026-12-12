@@ -84,11 +84,11 @@ export function DashboardShell({
   ];
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[15.75rem_minmax(0,1fr)]">
+    <div className="grid min-h-screen min-w-[64rem] grid-cols-[15.75rem_minmax(0,1fr)]">
       {refreshing ? (
         <div className="admin-refresh-bar" role="progressbar" aria-label="Refreshing data" />
       ) : null}
-      <aside className="relative border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--rail)_92%,black)] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r lg:border-white/10">
+      <aside className="relative sticky top-0 flex h-screen flex-col border-r border-white/10 bg-[color-mix(in_oklab,var(--rail)_92%,black)] text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-80"
           style={{
@@ -98,36 +98,26 @@ export function DashboardShell({
           aria-hidden
         />
 
-        <div className="relative flex items-center justify-between px-5 py-5">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/mark-on-dark.png"
-              alt=""
-              width={40}
-              height={40}
-              className="object-contain"
-            />
-            <div>
-              <p className="font-[family-name:var(--font-display),serif] text-[1.65rem] leading-none tracking-tight">
-                An Việt
-              </p>
-              <p className="mt-1 text-[10px] tracking-[0.18em] text-white/50 uppercase">
-                Host console
-              </p>
-            </div>
+        <div className="relative flex items-center gap-3 px-5 py-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/mark-on-dark.png"
+            alt=""
+            width={40}
+            height={40}
+            className="object-contain"
+          />
+          <div>
+            <p className="font-[family-name:var(--font-display),serif] text-[1.65rem] leading-none tracking-tight">
+              An Việt
+            </p>
+            <p className="mt-1 text-[10px] tracking-[0.18em] text-white/50 uppercase">
+              Host console
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="rounded-lg border border-white/15 p-2 text-white/80 lg:hidden"
-            aria-label="Sign out"
-          >
-            <LogOut className="size-4" aria-hidden />
-          </button>
         </div>
 
-        <nav className="relative flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-3">
+        <nav className="relative flex flex-1 flex-col gap-1 px-3">
           {items.map((item) => {
             const active = section === item.id;
             return (
@@ -135,7 +125,7 @@ export function DashboardShell({
                 key={item.id}
                 type="button"
                 onClick={() => onSectionChange(item.id)}
-                className={`relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
                   active
                     ? "admin-nav-active bg-white/14 font-medium text-white"
                     : "text-white/60 hover:bg-white/8 hover:text-white"
@@ -162,7 +152,7 @@ export function DashboardShell({
         </nav>
 
         {session?.email || session?.role ? (
-          <div className="relative hidden border-t border-white/10 px-5 py-4 lg:block">
+          <div className="relative border-t border-white/10 px-5 py-4">
             <p className="text-[10px] tracking-[0.14em] text-white/40 uppercase">Signed in</p>
             <p className="mt-2 truncate text-sm text-white/90">{session.email ?? "Admin"}</p>
             {session.role ? (
@@ -173,7 +163,7 @@ export function DashboardShell({
           </div>
         ) : null}
 
-        <div className="relative mt-auto hidden border-t border-white/10 px-5 py-5 lg:block">
+        <div className="relative mt-auto border-t border-white/10 px-5 py-5">
           <p className="text-[10px] tracking-[0.14em] text-white/40 uppercase">System</p>
           <dl className="mt-3 space-y-2 text-xs text-white/70">
             {(
@@ -218,15 +208,15 @@ export function DashboardShell({
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_82%,white)] px-4 py-3.5 backdrop-blur-md md:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_82%,white)] px-6 py-3.5 backdrop-blur-md">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <p className="admin-meta">An Việt admin</p>
               <h1 className="mt-0.5 font-[family-name:var(--font-display),serif] text-2xl tracking-tight text-[var(--jade-deep)]">
                 {SECTION_TITLE[section]}
               </h1>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2">
               {onOpenInquiry ? (
                 <NotificationCenter bookings={bookings} onOpenInquiry={onOpenInquiry} />
               ) : null}
@@ -240,7 +230,7 @@ export function DashboardShell({
                   ) : null}
                 </div>
               ) : null}
-              <div className="hidden items-center gap-1.5 sm:flex">
+              <div className="flex items-center gap-1.5">
                 {(
                   [
                     ["AI", system.gemini],
@@ -265,18 +255,10 @@ export function DashboardShell({
                   </span>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={onRefresh}
-                className="admin-btn admin-btn-ghost h-9 px-3 lg:hidden"
-              >
-                <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden />
-                Refresh
-              </button>
             </div>
           </div>
         </header>
-        <div className="px-4 py-5 md:px-6 md:py-6">{children}</div>
+        <div className="px-6 py-6">{children}</div>
       </div>
     </div>
   );

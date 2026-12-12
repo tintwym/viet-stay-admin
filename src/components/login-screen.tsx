@@ -29,17 +29,18 @@ export function LoginScreen({
   }, []);
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <aside className="relative hidden overflow-hidden bg-[var(--jade-deep)] px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-screen min-w-[64rem] grid-cols-[minmax(22rem,1.12fr)_minmax(28rem,0.88fr)]">
+      <aside className="relative flex flex-col justify-between overflow-hidden bg-[var(--jade-deep)] px-12 py-14 text-white xl:px-16 xl:py-16">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 80% 55% at 12% 8%, #2f8a6888 0%, transparent 55%), radial-gradient(ellipse 45% 35% at 100% 100%, #ca8a2c44 0%, transparent 50%)",
+              "radial-gradient(ellipse 85% 60% at 8% 0%, #2f8a6899 0%, transparent 58%), radial-gradient(ellipse 50% 40% at 100% 100%, #ca8a2c55 0%, transparent 52%)",
           }}
+          aria-hidden
         />
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.18]"
+          className="pointer-events-none absolute inset-0 opacity-[0.24]"
           style={{
             backgroundImage: "url(/brand/splash.png)",
             backgroundSize: "cover",
@@ -47,60 +48,71 @@ export function LoginScreen({
           }}
           aria-hidden
         />
+        <div className="admin-login-sheen pointer-events-none absolute inset-0" aria-hidden />
 
-        <div className="relative">
+        <div className="relative admin-rise">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/mark-on-dark.png"
             alt=""
-            width={88}
-            height={88}
-            className="object-contain"
+            width={72}
+            height={72}
+            className="object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
           />
-          <p className="mt-6 font-[family-name:var(--font-display),serif] text-6xl tracking-tight">
+          <p className="mt-8 font-[family-name:var(--font-display),serif] text-[clamp(3.25rem,6vw,5.25rem)] leading-[0.92] tracking-tight">
             An Việt
           </p>
-          <p className="mt-3 max-w-md text-base leading-relaxed text-white/70">
-            Host console for inquiries, confirmed stays, loyalty points, and trip plans.
+          <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-white/72">
+            Host console for inquiries, stays, loyalty, and trip plans.
           </p>
         </div>
 
-        <ul className="relative space-y-4 text-sm text-white/75">
-          <li className="flex gap-3">
-            <Inbox className="mt-0.5 size-4 text-[var(--lantern)]" aria-hidden />
-            Triage new inquiries in one queue
+        <ul className="relative mt-16 space-y-4 text-sm text-white/78 admin-rise-delay">
+          <li className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+              <Inbox className="size-3.5 text-[var(--lantern)]" aria-hidden />
+            </span>
+            <span>Triage inquiries in one queue</span>
           </li>
-          <li className="flex gap-3">
-            <CheckCircle2 className="mt-0.5 size-4 text-[var(--lantern)]" aria-hidden />
-            Confirm nights and keep calendars accurate
+          <li className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+              <CheckCircle2 className="size-3.5 text-[var(--lantern)]" aria-hidden />
+            </span>
+            <span>Confirm nights and keep calendars clear</span>
           </li>
-          <li className="flex gap-3">
-            <Sparkles className="mt-0.5 size-4 text-[var(--lantern)]" aria-hidden />
-            Watch AI itinerary requests and guest points
+          <li className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+              <Sparkles className="size-3.5 text-[var(--lantern)]" aria-hidden />
+            </span>
+            <span>Watch AI plans and guest points</span>
           </li>
         </ul>
       </aside>
 
-      <main className="relative flex items-center justify-center px-4 py-16">
-        <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/mark.png" alt="" width={44} height={44} className="object-contain" />
-            <p className="font-[family-name:var(--font-display),serif] text-4xl text-[var(--jade-deep)]">
-              An Việt
-            </p>
-          </div>
+      <main className="relative flex items-center justify-center px-10 py-16 xl:px-14">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 50% at 80% 10%, color-mix(in oklab, var(--jade) 10%, transparent), transparent 55%), radial-gradient(ellipse 45% 35% at 0% 100%, color-mix(in oklab, var(--lantern) 8%, transparent), transparent 50%)",
+          }}
+          aria-hidden
+        />
 
-          <p className="admin-meta">Host access</p>
-          <h1 className="mt-2 font-[family-name:var(--font-display),serif] text-3xl tracking-tight text-[var(--jade-deep)]">
+        <div className="relative w-full max-w-[24rem] admin-rise-delay-2">
+          <p className="admin-meta text-[var(--jade)]">Host access</p>
+          <h1 className="mt-3 font-[family-name:var(--font-display),serif] text-[2.35rem] leading-none tracking-tight text-[var(--jade-deep)]">
             Sign in
           </h1>
-          <p className="mt-2 text-sm text-[var(--ink-soft)]">
-            Use the admin password from your backend environment. First login after idle
-            may take up to a minute while the API wakes on Render.
+          <p className="mt-3 text-sm leading-relaxed text-[var(--ink-soft)]">
+            Use your admin credentials. After idle, the API on Render may need a
+            moment to wake.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-8 space-y-4">
+          <form
+            onSubmit={onSubmit}
+            className="mt-9 space-y-5 rounded-[1.35rem] border border-[var(--line)] bg-white/80 p-7 shadow-[0_24px_60px_-36px_rgba(18,63,54,0.45)] backdrop-blur-sm"
+          >
             <label className="block text-sm font-medium text-[var(--ink)]">
               {adminCopy.loginEmailLabel}
               <input
@@ -108,10 +120,10 @@ export function LoginScreen({
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
                 autoComplete="username"
-                className="admin-input mt-1.5"
+                className="admin-input mt-2"
                 placeholder="ops@example.com"
               />
-              <span className="mt-1 block text-xs font-normal text-[var(--ink-soft)]">
+              <span className="mt-1.5 block text-xs font-normal leading-snug text-[var(--ink-soft)]">
                 {adminCopy.loginEmailHint}
               </span>
             </label>
@@ -122,7 +134,7 @@ export function LoginScreen({
                 value={password}
                 onChange={(e) => onPasswordChange(e.target.value)}
                 autoComplete="current-password"
-                className="admin-input mt-1.5"
+                className="admin-input mt-2"
                 required
               />
             </label>
@@ -136,7 +148,11 @@ export function LoginScreen({
                 {statusHint}
               </p>
             ) : null}
-            <button type="submit" disabled={loading} className="admin-btn admin-btn-primary w-full">
+            <button
+              type="submit"
+              disabled={loading}
+              className="admin-btn admin-btn-primary mt-1 h-11 w-full text-[0.9375rem]"
+            >
               {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
               {loading ? statusHint ?? "Signing in…" : "Open console"}
             </button>

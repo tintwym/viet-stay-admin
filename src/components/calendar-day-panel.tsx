@@ -84,7 +84,7 @@ export function CalendarDayPanel({
   return (
     <>
       <div
-        className={`fixed inset-0 z-30 bg-[var(--jade-deep)]/20 transition md:hidden ${
+        className={`fixed inset-0 z-30 bg-[var(--jade-deep)]/20 transition ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={onClose}
@@ -97,21 +97,13 @@ export function CalendarDayPanel({
         aria-label={adminCopy.calendarDayAria}
         aria-labelledby={titleId}
         aria-hidden={!open}
-        className={`z-30 flex flex-col border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] transition duration-200 ${
-          open ? "" : "pointer-events-none"
-        } fixed inset-x-0 bottom-0 max-h-[min(70vh,28rem)] rounded-t-2xl border-t shadow-[0_-12px_40px_-16px_rgba(18,63,54,0.35)] md:fixed md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-full md:max-w-sm md:rounded-none md:rounded-l-2xl md:border md:border-l md:shadow-[-16px_0_48px_-20px_rgba(18,63,54,0.35)] ${
-          open
-            ? "translate-y-0 md:translate-x-0"
-            : "translate-y-full md:translate-y-0 md:translate-x-full"
+        className={`fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] shadow-[-16px_0_48px_-20px_rgba(18,63,54,0.35)] transition duration-200 ${
+          open ? "translate-x-0" : "pointer-events-none translate-x-full"
         }`}
       >
         {dayIso ? (
           <>
-            <div
-              className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--line)] md:hidden"
-              aria-hidden
-            />
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-white/80 px-4 py-3 backdrop-blur md:px-5 md:py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-white/80 px-5 py-4 backdrop-blur">
               <div>
                 <p
                   id={titleId}
@@ -131,7 +123,7 @@ export function CalendarDayPanel({
                 <X className="size-4" aria-hidden />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-4 py-4 md:px-5">
+            <div className="flex-1 overflow-y-auto px-5 py-4">
               {empty ? (
                 <p className="text-sm text-[var(--ink-soft)]">{adminCopy.calendarDayEmpty}</p>
               ) : (

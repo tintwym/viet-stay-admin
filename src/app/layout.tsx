@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import { BrandSplash } from "@/components/brand-splash";
+import { DesktopOnlyGate } from "@/components/desktop-only-gate";
 import "./globals.css";
 
 const display = Fraunces({
@@ -13,6 +14,11 @@ const body = Manrope({
   variable: "--font-body",
   subsets: ["latin", "latin-ext"],
 });
+
+export const viewport: Viewport = {
+  width: 1280,
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: {
@@ -41,7 +47,7 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${body.variable} h-full`}>
       <body className="min-h-full font-[family-name:var(--font-body),system-ui,sans-serif]">
         <BrandSplash />
-        {children}
+        <DesktopOnlyGate>{children}</DesktopOnlyGate>
       </body>
     </html>
   );

@@ -11,7 +11,7 @@ type Kpi = {
 
 export function KpiGrid({ items }: { items: Kpi[] }) {
   return (
-    <section className="admin-rise grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <section className="admin-rise grid grid-cols-4 gap-3">
       {items.map((item) => {
         const className = `admin-kpi-tile relative overflow-hidden px-4 py-4 text-left transition ${
           item.active
