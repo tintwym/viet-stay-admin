@@ -316,6 +316,16 @@ export function homestaySlugsFromSelection(
   return [];
 }
 
+/** First stay slug for calendar chips (homestay or package → first homestay). */
+export function primaryStaySlugFromSelection(
+  selection: string | null,
+  packages: TravelPackage[],
+): string | null {
+  const fromPackage = homestaySlugsFromSelection(selection, packages);
+  if (fromPackage.length > 0) return fromPackage[0] ?? null;
+  return staySlugFromSelection(selection);
+}
+
 export type GuestProfile = {
   id: string;
   name: string;
@@ -436,6 +446,42 @@ export type TourDepartureRequest = {
 
 export function fetchAdminBookings() {
   return request<AdminBooking[]>("/api/admin/bookings");
+}
+
+export type AdminAnalytics = {
+  from: string;
+  to: string;
+  inquiries: number;
+  statusNew: number;
+  statusReplied: number;
+  statusConfirmed: number;
+  statusClosed: number;
+  repliedRate: number;
+  confirmRate: number;
+  avgNights: number;
+  depositsPaidCount: number;
+  depositsPaidUsd: number;
+  tripPlans: number;
+  tripPlansAi: number;
+  tripPlansSample: number;
+  guestsTotal: number;
+  guestsNew: number;
+  interestMix: {
+    tour: number;
+    homestay: number;
+    both: number;
+    package: number;
+  };
+  topSelections: { key: string; count: number }[];
+  dailyVolume: { date: string; inquiries: number; plans: number }[];
+};
+
+export function fetchAdminAnalytics(from?: string, to?: string) {
+  const params = new URLSearchParams();
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  const q = params.toString();
+  return request<AdminAnalytics>(`/api/admin/analytics${q ? `?${q}` : ""}`);
 }
 
 export function updateBookingStatus(

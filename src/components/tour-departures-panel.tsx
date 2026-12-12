@@ -40,7 +40,14 @@ export function TourDeparturesPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<TourDepartureRequest>(() => emptyForm(tours[0]?.slug ?? ""));
 
-  const tourOptions = useMemo(() => tours.map((tour) => tour.slug), [tours]);
+  const tourOptions = useMemo(
+    () =>
+      tours.map((tour) => ({
+        slug: tour.slug,
+        label: tour.title?.en?.trim() || tour.slug,
+      })),
+    [tours],
+  );
 
   const load = useCallback(async () => {
     if (!tourSlug) {
@@ -65,7 +72,7 @@ export function TourDeparturesPanel({
 
   useEffect(() => {
     if (!tourSlug && tourOptions[0]) {
-      setTourSlug(tourOptions[0]!);
+      setTourSlug(tourOptions[0]!.slug);
     }
   }, [tourOptions, tourSlug]);
 
@@ -145,16 +152,31 @@ export function TourDeparturesPanel({
               setForm(emptyForm(next));
             }}
           >
-            {tourOptions.map((slug) => (
-              <option key={slug} value={slug}>
-                {slug}
+            {tourOptions.map((tour) => (
+              <option key={tour.slug} value={tour.slug}>
+                {tour.label} · {tour.slug}
               </option>
             ))}
           </select>
         </label>
       </div>
 
-      {error ? <p className="admin-error-banner" role="alert">{error}</p> : null}
+      {tours.length === 0 ? (
+        <p className="mt-4 text-sm text-[var(--ink-soft)]">
+          Load tours in Catalog first, then refresh.
+        </p>
+      ) : null}
+
+      {error ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="admin-error-banner" role="alert">
+            {error}
+          </p>
+          <button type="button" className="admin-btn admin-btn-ghost h-8 px-3 text-xs" onClick={() => void load()}>
+            Retry
+          </button>
+        </div>
+      ) : null}
 
       <div className="mt-4 overflow-x-auto">
         <table className="min-w-full text-left text-sm">

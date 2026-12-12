@@ -6,6 +6,7 @@ import { PlanDayCards } from "@/components/plan-day-cards";
 import { formatDateRange, formatWhen } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
 import { planSummaryEn, type TripPlanRow } from "@/lib/trip-plan-types";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -28,6 +29,7 @@ export function PlanDrawer({
   const panelRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (open) {

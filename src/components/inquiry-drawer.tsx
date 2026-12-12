@@ -2,7 +2,18 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, Check, Link2, Mail, MessageCircle, Phone, User, Users, X } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  Copy,
+  Link2,
+  Mail,
+  MessageCircle,
+  Phone,
+  User,
+  Users,
+  X,
+} from "lucide-react";
 import { createBookingGuestShare, getGuestSiteUrl, type ReplyChannel } from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -15,9 +26,15 @@ import {
 } from "@/lib/format";
 import { BOOKING_STATUSES, type AdminBooking, type BookingStatus } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function notesPayload(notes: string) {
+  // Always send a string so empty clears host notes on the API (omit = leave unchanged).
+  return notes.trim();
+}
 
 export function InquiryDrawer({
   inquiry,
@@ -58,6 +75,7 @@ export function InquiryDrawer({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const viewerHint = adminCopy.viewerControlHint;
+  useBodyScrollLock(open);
 
   useEffect(() => {
     setHostNotes(inquiry?.hostItineraryNotes ?? "");
@@ -114,8 +132,22 @@ export function InquiryDrawer({
 
   function recordChannel(channel: ReplyChannel) {
     if (!inquiry || readOnly) return;
-    onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined, channel);
+    onStatusChange(inquiry.id, statusOf(inquiry), notesPayload(hostNotes), channel);
   }
+
+  function copyConfirmation() {
+    if (!inquiry?.confirmationNumber) return;
+    void navigator.clipboard
+      .writeText(inquiry.confirmationNumber)
+      .then(() => setShareNote(adminCopy.confirmationCopied))
+      .catch(() => setShareNote(adminCopy.shareQuoteFailed));
+  }
+
+  const depositStatusKey = inquiry?.depositStatus ?? "none";
+  const depositStatusLabel =
+    adminCopy.depositStatusValues[depositStatusKey] ??
+    inquiry?.depositStatus ??
+    adminCopy.depositStatusValues.none;
 
   return (
     <>
@@ -175,12 +207,7 @@ export function InquiryDrawer({
                   title={readOnly ? viewerHint : undefined}
                   aria-disabled={readOnly}
                   onClick={() =>
-                    onStatusChange(
-                      inquiry.id,
-                      "replied",
-                      hostNotes.trim() || undefined,
-                      "mark",
-                    )
+                    onStatusChange(inquiry.id, "replied", notesPayload(hostNotes), "mark")
                   }
                   className="admin-btn admin-btn-ghost w-full border-[color-mix(in_oklab,var(--lagoon)_35%,transparent)] text-[var(--status-replied-fg)] disabled:opacity-60"
                 >
@@ -200,7 +227,7 @@ export function InquiryDrawer({
                     onStatusChange(
                       inquiry.id,
                       e.target.value as BookingStatus,
-                      hostNotes.trim() || undefined,
+                      notesPayload(hostNotes),
                     )
                   }
                   className="admin-input mt-1.5 capitalize disabled:opacity-60"
@@ -215,18 +242,53 @@ export function InquiryDrawer({
 
               <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
                 <p className="admin-meta">{adminCopy.confirmationSection}</p>
-                <Fact
-                  label={adminCopy.confirmationNumberLabel}
-                  value={inquiry.confirmationNumber ?? adminCopy.confirmationNumberEmpty}
-                />
-                <Fact
-                  label={adminCopy.depositStatusLabel}
-                  value={
-                    adminCopy.depositStatusValues[inquiry.depositStatus ?? "none"] ??
-                    inquiry.depositStatus ??
-                    adminCopy.depositStatusValues.none
-                  }
-                />
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
+                      {adminCopy.confirmationNumberLabel}
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-[var(--ink)]">
+                      {inquiry.confirmationNumber ?? adminCopy.confirmationNumberEmpty}
+                    </p>
+                    {inquiry.confirmationNumber ? (
+                      <button
+                        type="button"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--jade)]"
+                        onClick={copyConfirmation}
+                      >
+                        <Copy className="size-3" aria-hidden />
+                        {adminCopy.copyConfirmation}
+                      </button>
+                    ) : null}
+                  </div>
+                  <div>
+                    <p className="text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
+                      {adminCopy.depositStatusLabel}
+                    </p>
+                    <p
+                      className={`mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${
+                        depositStatusKey === "paid"
+                          ? "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-fg)]"
+                          : depositStatusKey === "pending" || depositStatusKey === "requested"
+                            ? "bg-[var(--status-new-bg)] text-[var(--status-new-fg)]"
+                            : "bg-[var(--mist)] text-[var(--ink-soft)]"
+                      }`}
+                    >
+                      {depositStatusLabel}
+                    </p>
+                    <p className="mt-2 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
+                      {adminCopy.depositAmountLabel}
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-[var(--ink)]">
+                      {inquiry.depositAmountUsd != null
+                        ? `$${inquiry.depositAmountUsd}`
+                        : adminCopy.depositAmountEmpty}
+                    </p>
+                  </div>
+                </div>
+                {statusOf(inquiry) === "confirmed" ? (
+                  <p className="mt-3 text-xs text-[var(--ink-soft)]">{adminCopy.shareAfterConfirm}</p>
+                ) : null}
                 <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-[var(--ink)]">
                   <input
                     type="checkbox"
@@ -234,9 +296,13 @@ export function InquiryDrawer({
                     checked={Boolean(inquiry.confirmable)}
                     disabled={saving || readOnly}
                     onChange={(e) =>
-                      onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined, undefined, {
-                        confirmable: e.target.checked,
-                      })
+                      onStatusChange(
+                        inquiry.id,
+                        statusOf(inquiry),
+                        notesPayload(hostNotes),
+                        undefined,
+                        { confirmable: e.target.checked },
+                      )
                     }
                   />
                   {adminCopy.confirmableLabel}
@@ -248,9 +314,13 @@ export function InquiryDrawer({
                     checked={Boolean(inquiry.depositRequested)}
                     disabled={saving || readOnly}
                     onChange={(e) =>
-                      onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined, undefined, {
-                        depositRequested: e.target.checked,
-                      })
+                      onStatusChange(
+                        inquiry.id,
+                        statusOf(inquiry),
+                        notesPayload(hostNotes),
+                        undefined,
+                        { depositRequested: e.target.checked },
+                      )
                     }
                   />
                   {adminCopy.depositRequestedLabel}
@@ -308,71 +378,73 @@ export function InquiryDrawer({
                 <p className="text-xs text-[var(--ink-soft)]">{adminCopy.matchGuestNone}</p>
               ) : null}
 
-              <div className="grid gap-3">
-                <Fact
-                  label={adminCopy.labelStayTour}
-                  value={
-                    inquiry.selection
-                      ? labels[inquiry.selection] ?? inquiry.selection
-                      : inquiry.interest
-                  }
-                />
-                <Fact
-                  label={adminCopy.labelDates}
-                  icon={<CalendarDays className="size-3.5" aria-hidden />}
-                  value={
-                    <>
-                      {formatDateRange(inquiry.checkIn, inquiry.checkOut)}
-                      <span className="font-normal text-[var(--ink-soft)]">
-                        {" "}
-                        {adminCopy.nightsSuffix(nightsBetween(inquiry.checkIn, inquiry.checkOut))}
-                      </span>
-                    </>
-                  }
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <Fact
-                    label={adminCopy.labelGuests}
-                    icon={<Users className="size-3.5" aria-hidden />}
-                    value={inquiry.guests}
+              <div className="rounded-xl border border-[var(--line)] bg-white/80 p-4">
+                <div className="grid gap-3">
+                  <DenseFact
+                    label={adminCopy.labelStayTour}
+                    value={
+                      inquiry.selection
+                        ? (labels[inquiry.selection] ?? inquiry.selection)
+                        : inquiry.interest
+                    }
                   />
-                  <Fact
-                    label={adminCopy.labelEmail}
-                    icon={<Mail className="size-3.5" aria-hidden />}
-                    value={<span className="break-all">{inquiry.email}</span>}
-                  />
-                </div>
-                {inquiry.phone ? (
-                  <Fact
-                    label={adminCopy.labelPhone}
-                    icon={<Phone className="size-3.5" aria-hidden />}
-                    value={inquiry.phone}
-                  />
-                ) : null}
-                {inquiry.userId || inquiry.pointsAwarded || inquiry.discountUsd != null ? (
-                  <Fact
-                    label={adminCopy.labelLoyalty}
+                  <DenseFact
+                    label={adminCopy.labelDates}
+                    icon={<CalendarDays className="size-3.5" aria-hidden />}
                     value={
                       <>
-                        {inquiry.userId ? (
-                          <span className="block break-all">
-                            {adminCopy.loyaltyUser(inquiry.userId)}
-                          </span>
-                        ) : null}
-                        {inquiry.pointsAwarded ? (
-                          <span className="block">
-                            {adminCopy.loyaltyPoints(inquiry.pointsAwarded)}
-                          </span>
-                        ) : null}
-                        {inquiry.discountUsd != null ? (
-                          <span className="block">
-                            {adminCopy.loyaltyRedeem(inquiry.discountUsd)}
-                          </span>
-                        ) : null}
+                        {formatDateRange(inquiry.checkIn, inquiry.checkOut)}
+                        <span className="font-normal text-[var(--ink-soft)]">
+                          {" "}
+                          {adminCopy.nightsSuffix(nightsBetween(inquiry.checkIn, inquiry.checkOut))}
+                        </span>
                       </>
                     }
                   />
-                ) : null}
+                  <div className="grid grid-cols-2 gap-3">
+                    <DenseFact
+                      label={adminCopy.labelGuests}
+                      icon={<Users className="size-3.5" aria-hidden />}
+                      value={inquiry.guests}
+                    />
+                    <DenseFact
+                      label={adminCopy.labelEmail}
+                      icon={<Mail className="size-3.5" aria-hidden />}
+                      value={<span className="break-all">{inquiry.email}</span>}
+                    />
+                  </div>
+                  {inquiry.phone ? (
+                    <DenseFact
+                      label={adminCopy.labelPhone}
+                      icon={<Phone className="size-3.5" aria-hidden />}
+                      value={inquiry.phone}
+                    />
+                  ) : null}
+                  {inquiry.userId || inquiry.pointsAwarded || inquiry.discountUsd != null ? (
+                    <DenseFact
+                      label={adminCopy.labelLoyalty}
+                      value={
+                        <>
+                          {inquiry.userId ? (
+                            <span className="block break-all">
+                              {adminCopy.loyaltyUser(inquiry.userId)}
+                            </span>
+                          ) : null}
+                          {inquiry.pointsAwarded ? (
+                            <span className="block">
+                              {adminCopy.loyaltyPoints(inquiry.pointsAwarded)}
+                            </span>
+                          ) : null}
+                          {inquiry.discountUsd != null ? (
+                            <span className="block">
+                              {adminCopy.loyaltyRedeem(inquiry.discountUsd)}
+                            </span>
+                          ) : null}
+                        </>
+                      }
+                    />
+                  ) : null}
+                </div>
               </div>
 
               {inquiry.message ? (
@@ -394,7 +466,10 @@ export function InquiryDrawer({
                   onChange={(e) => setHostNotes(e.target.value)}
                   onBlur={() => {
                     if (readOnly) return;
-                    onStatusChange(inquiry.id, statusOf(inquiry), hostNotes.trim() || undefined);
+                    const next = notesPayload(hostNotes);
+                    const prev = (inquiry.hostItineraryNotes ?? "").trim();
+                    if (next === prev) return;
+                    onStatusChange(inquiry.id, statusOf(inquiry), next);
                   }}
                   rows={3}
                   className="admin-input mt-1.5 resize-y"
@@ -449,7 +524,7 @@ export function InquiryDrawer({
   );
 }
 
-function Fact({
+function DenseFact({
   label,
   value,
   icon,
@@ -459,12 +534,12 @@ function Fact({
   icon?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-white/80 p-3">
+    <div>
       <p className="inline-flex items-center gap-1.5 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
         {icon}
         {label}
       </p>
-      <p className="mt-1 text-sm font-medium text-[var(--ink)]">{value}</p>
+      <p className="mt-0.5 text-sm font-medium text-[var(--ink)]">{value}</p>
     </div>
   );
 }

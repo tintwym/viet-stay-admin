@@ -38,7 +38,7 @@ export function InquiryTable({
   if (rows.length === 0) {
     return (
       <div className="admin-panel px-4 py-16 text-center text-sm text-[var(--ink-soft)]">
-        {adminCopy.inquiriesEmpty}
+        {selectable ? adminCopy.inquiriesEmptyFilter : adminCopy.inquiriesEmptyInbox}
       </div>
     );
   }

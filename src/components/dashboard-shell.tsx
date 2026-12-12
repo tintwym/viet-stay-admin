@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { NotificationCenter } from "@/components/notification-center";
 import type { AdminBooking } from "@/lib/api";
 import {
+  BarChart3,
   CalendarRange,
   Inbox,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
 
 export type DashboardSection =
   | "overview"
+  | "analytics"
   | "inquiries"
   | "plans"
   | "guests"
@@ -22,6 +24,7 @@ export type DashboardSection =
 
 const SECTION_TITLE: Record<DashboardSection, string> = {
   overview: "Overview",
+  analytics: "Analytics & reports",
   inquiries: "Inquiries",
   plans: "Trip plans",
   guests: "Guests & points",
@@ -42,6 +45,7 @@ export function DashboardShell({
   system,
   session,
   bookings = [],
+  unseenInquiryCount = 0,
   onOpenInquiry,
   children,
 }: {
@@ -53,19 +57,30 @@ export function DashboardShell({
   system: { gemini: boolean; database: boolean; telegram: boolean; email: boolean };
   session?: { email: string | null; role: string | null };
   bookings?: AdminBooking[];
+  unseenInquiryCount?: number;
   onOpenInquiry?: (id: string) => void;
   children: ReactNode;
 }) {
-  const items: { id: DashboardSection; label: string; icon: ReactNode }[] = [
+  const items: { id: DashboardSection; label: string; icon: ReactNode; badge?: number }[] = [
     {
       id: "overview",
       label: "Overview",
       icon: <LayoutDashboard className="size-4" aria-hidden />,
     },
-    { id: "inquiries", label: "Inquiries", icon: <Inbox className="size-4" aria-hidden /> },
+    {
+      id: "analytics",
+      label: "Analytics",
+      icon: <BarChart3 className="size-4" aria-hidden />,
+    },
+    {
+      id: "inquiries",
+      label: "Inquiries",
+      icon: <Inbox className="size-4" aria-hidden />,
+      badge: unseenInquiryCount > 0 ? unseenInquiryCount : undefined,
+    },
     { id: "plans", label: "Trip plans", icon: <Sparkles className="size-4" aria-hidden /> },
     { id: "guests", label: "Guests", icon: <Users className="size-4" aria-hidden /> },
-    { id: "ops", label: "Catalog & ops", icon: <CalendarRange className="size-4" aria-hidden /> },
+    { id: "ops", label: "Ops", icon: <CalendarRange className="size-4" aria-hidden /> },
   ];
 
   return (
@@ -133,7 +148,14 @@ export function DashboardShell({
                   />
                 ) : null}
                 {item.icon}
-                {item.label}
+                <span className="flex items-center gap-2">
+                  {item.label}
+                  {item.badge != null ? (
+                    <span className="rounded-full bg-[var(--lantern)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--jade-deep)] tabular-nums">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             );
           })}

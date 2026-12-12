@@ -138,11 +138,11 @@ export function AlertsPanel({
                 </td>
                 <td className="px-2 py-2 text-xs">
                   {row.enabled === false ? (
-                    <span className="rounded bg-stone-100 px-1.5 py-0.5 text-stone-600">
+                    <span className="rounded bg-[var(--status-closed-bg)] px-1.5 py-0.5 text-[var(--status-closed-fg)]">
                       {adminCopy.alertsHidden}
                     </span>
                   ) : (
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800">
+                    <span className="rounded bg-[var(--status-confirmed-bg)] px-1.5 py-0.5 text-[var(--status-confirmed-fg)]">
                       {adminCopy.alertsLive}
                     </span>
                   )}

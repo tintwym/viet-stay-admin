@@ -3,19 +3,24 @@
 import { FormEvent, useEffect } from "react";
 import { CheckCircle2, Inbox, Loader2, Sparkles } from "lucide-react";
 import { wakeApi } from "@/lib/api";
+import { adminCopy } from "@/lib/ui-copy";
 
 export function LoginScreen({
+  email,
   password,
   error,
   loading,
   statusHint,
+  onEmailChange,
   onPasswordChange,
   onSubmit,
 }: {
+  email: string;
   password: string;
   error: string | null;
   loading: boolean;
   statusHint?: string | null;
+  onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
@@ -33,7 +38,6 @@ export function LoginScreen({
               "radial-gradient(ellipse 80% 55% at 12% 8%, #2f8a6888 0%, transparent 55%), radial-gradient(ellipse 45% 35% at 100% 100%, #ca8a2c44 0%, transparent 50%)",
           }}
         />
-        {/* Soft photo atmosphere without competing with brand */}
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.18]"
           style={{
@@ -98,7 +102,21 @@ export function LoginScreen({
 
           <form onSubmit={onSubmit} className="mt-8 space-y-4">
             <label className="block text-sm font-medium text-[var(--ink)]">
-              Password
+              {adminCopy.loginEmailLabel}
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => onEmailChange(e.target.value)}
+                autoComplete="username"
+                className="admin-input mt-1.5"
+                placeholder="ops@example.com"
+              />
+              <span className="mt-1 block text-xs font-normal text-[var(--ink-soft)]">
+                {adminCopy.loginEmailHint}
+              </span>
+            </label>
+            <label className="block text-sm font-medium text-[var(--ink)]">
+              {adminCopy.loginPasswordLabel}
               <input
                 type="password"
                 value={password}

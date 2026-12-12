@@ -15,7 +15,7 @@ import {
   deletePackage,
   deleteTour,
   homestaySlugsFromSelection,
-  staySlugFromSelection,
+  primaryStaySlugFromSelection,
   updateCalendarBlock,
   type AdminBooking,
   type AdminStayReview,
@@ -288,6 +288,10 @@ export function OpsPanel({
       setError("Load stays before adding a calendar block");
       return;
     }
+    if (blockForm.end < blockForm.start) {
+      setError(adminCopy.blockRangeInvalid);
+      return;
+    }
     setBusy("block");
     setError(null);
     try {
@@ -312,6 +316,18 @@ export function OpsPanel({
       setError(err instanceof Error ? err.message : "Block failed");
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function removeBlock(block: CalendarBlock) {
+    if (readOnly) return;
+    const label = `${stayLabel(block.slug)} (${block.start} → ${block.end})`;
+    if (!window.confirm(adminCopy.blockDeleteConfirm(label))) return;
+    try {
+      await deleteCalendarBlock(block.id);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
     }
   }
 
@@ -352,11 +368,35 @@ export function OpsPanel({
     }
   }
 
+  const opsNav = [
+    { id: "ops-calendar", label: adminCopy.opsNavCalendar },
+    { id: "ops-reviews", label: adminCopy.opsNavReviews },
+    { id: "ops-departures", label: adminCopy.opsNavDepartures },
+    { id: "ops-alerts", label: adminCopy.opsNavAlerts },
+    { id: "ops-catalog", label: adminCopy.opsNavCatalog },
+    { id: "ops-admins", label: adminCopy.opsNavAdmins },
+  ] as const;
+
   return (
     <div className="admin-rise space-y-6">
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
-      <section className="admin-panel p-5">
+      <nav
+        className="sticky top-[3.25rem] z-10 -mx-1 flex gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-2 py-2 backdrop-blur-md"
+        aria-label="Catalog and ops sections"
+      >
+        {opsNav.map((item) => (
+          <a
+            key={item.id}
+            href={`#${item.id}`}
+            className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-white hover:text-[var(--ink)]"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      <section id="ops-calendar" className="admin-panel scroll-mt-28 p-5">
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           Calendar blocks
         </h2>
@@ -449,7 +489,7 @@ export function OpsPanel({
                 );
               });
               events?.bookings.forEach((b) => {
-                const slug = staySlugFromSelection(b.selection);
+                const slug = primaryStaySlugFromSelection(b.selection, packages);
                 titles.push(
                   `Confirmed ${stayLabel(slug)}: ${b.name} (${b.checkIn} → ${b.checkOut})`,
                 );
@@ -485,7 +525,7 @@ export function OpsPanel({
                     {bookingCount > 0 ? (
                       <span className="truncate rounded px-0.5 text-[9px] leading-tight text-[var(--status-confirmed-fg)] bg-[color-mix(in_oklab,var(--jade)_18%,white)]">
                         {stayCalendarFilter === "all" && bookingCount === 1
-                          ? `Stay · ${stayLabel(staySlugFromSelection(events!.bookings[0]!.selection))}`
+                          ? `Stay · ${stayLabel(primaryStaySlugFromSelection(events!.bookings[0]!.selection, packages))}`
                           : `Booked${bookingCount > 1 ? ` ×${bookingCount}` : ""}`}
                       </span>
                     ) : null}
@@ -527,9 +567,16 @@ export function OpsPanel({
                     <span className="shrink-0 text-xs text-[var(--ink-soft)]">
                       {busy === 0
                         ? "—"
-                        : `${day.blockCount ? `B${day.blockCount}` : ""}${
-                            day.blockCount && day.bookingCount ? " · " : ""
-                          }${day.bookingCount ? `S${day.bookingCount}` : ""}`}
+                        : [
+                            day.blockCount
+                              ? adminCopy.calendarBusyBlocks(day.blockCount)
+                              : null,
+                            day.bookingCount
+                              ? adminCopy.calendarBusyStays(day.bookingCount)
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                     </span>
                   </button>
                 </li>
@@ -545,6 +592,7 @@ export function OpsPanel({
           blocks={selectedDayEvents.blocks}
           bookings={selectedDayEvents.bookings}
           labels={labels}
+          packages={packages}
           onClose={() => setSelectedDay(null)}
           onSelectBooking={onOpenInquiry}
         />
@@ -638,8 +686,12 @@ export function OpsPanel({
           {blocks.map((block) => (
             <li key={block.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <span>
-                {block.slug}: {block.start} → {block.end}
-                {block.reason ? ` · ${block.reason}` : ""}
+                <span className="font-medium text-[var(--ink)]">{stayLabel(block.slug)}</span>
+                <span className="text-[var(--ink-soft)]">
+                  {" "}
+                  · {block.start} → {block.end}
+                  {block.reason ? ` · ${block.reason}` : ""}
+                </span>
               </span>
               <div className="flex shrink-0 gap-3">
                 <button
@@ -662,11 +714,7 @@ export function OpsPanel({
                   type="button"
                   className="text-xs font-medium text-red-700"
                   disabled={readOnly}
-                  onClick={() =>
-                    void deleteCalendarBlock(block.id).then(onChanged).catch((err: unknown) => {
-                      setError(err instanceof Error ? err.message : "Delete failed");
-                    })
-                  }
+                  onClick={() => void removeBlock(block)}
                 >
                   Remove
                 </button>
@@ -679,18 +727,24 @@ export function OpsPanel({
         </ul>
       </section>
 
-      <ReviewsModerationPanel
-        stays={stays}
-        reviews={stayReviews}
-        readOnly={readOnly}
-        onChanged={onChanged}
-      />
+      <div id="ops-reviews" className="scroll-mt-28">
+        <ReviewsModerationPanel
+          stays={stays}
+          reviews={stayReviews}
+          readOnly={readOnly}
+          onChanged={onChanged}
+        />
+      </div>
 
-      <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
+      <div id="ops-departures" className="scroll-mt-28">
+        <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
+      </div>
 
-      <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
+      <div id="ops-alerts" className="scroll-mt-28">
+        <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
+      </div>
 
-      <section className="admin-panel p-5">
+      <section id="ops-catalog" className="admin-panel scroll-mt-28 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
@@ -780,8 +834,8 @@ export function OpsPanel({
         </div>
       </section>
 
-      <section className="admin-panel p-5">
-        <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+      <section id="ops-admins" className="admin-panel scroll-mt-28 p-5">
+          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           Admin users
         </h2>
         <fieldset

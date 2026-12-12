@@ -28,7 +28,12 @@ export function FunnelPanel({
       value: stats.confirmed + stats.closed,
       pct: stats.confirmRate,
     },
-    { key: "closed", label: adminCopy.funnelClosed, value: stats.closed, pct: 0 },
+    {
+      key: "closed",
+      label: adminCopy.funnelClosed,
+      value: stats.closed,
+      pct: stats.inquiries > 0 ? Math.round((stats.closed / stats.inquiries) * 100) : 0,
+    },
   ];
 
   return (
@@ -61,7 +66,7 @@ export function FunnelPanel({
               <p className="mt-1 font-[family-name:var(--font-display),serif] text-2xl tabular-nums text-[var(--jade-deep)]">
                 {step.value}
               </p>
-              {step.key !== "inquiries" && step.key !== "closed" ? (
+              {step.key !== "inquiries" ? (
                 <p className="mt-1 text-xs text-[var(--ink-soft)]">
                   {adminCopy.funnelConversion(step.pct)}
                 </p>

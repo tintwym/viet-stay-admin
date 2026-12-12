@@ -9,6 +9,7 @@ import {
   type Homestay,
   type Tour,
 } from "@/lib/api";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 type Localized = { en: string; my: string };
 
@@ -325,6 +326,7 @@ export function CatalogEditor({
   onSaved: () => void;
 }) {
   const editing = initial != null;
+  useBodyScrollLock(true);
   const [tour, setTour] = useState<Tour>(() =>
     kind === "tour" ? ((initial as Tour | null) ?? emptyTour()) : emptyTour(),
   );

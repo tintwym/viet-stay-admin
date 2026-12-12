@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   adjustGuestPoints,
   type AdminBooking,
@@ -22,6 +22,8 @@ export function GuestsPanel({
   readOnly = false,
   onChanged,
   onOpenInquiriesForEmail,
+  onOpenInquiry,
+  onClearHighlight,
 }: {
   guests: GuestProfile[];
   bookings: AdminBooking[];
@@ -30,10 +32,13 @@ export function GuestsPanel({
   readOnly?: boolean;
   onChanged: () => void;
   onOpenInquiriesForEmail?: (email: string) => void;
+  onOpenInquiry?: (id: string) => void;
+  onClearHighlight?: () => void;
 }) {
   const [deltaById, setDeltaById] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const highlightRef = useRef<HTMLTableRowElement | null>(null);
 
   const inquiriesByEmail = useMemo(() => {
     const map = new Map<string, number>();
@@ -43,6 +48,19 @@ export function GuestsPanel({
     }
     return map;
   }, [bookings]);
+
+  const guestById = useMemo(() => {
+    const map = new Map<string, GuestProfile>();
+    for (const guest of guests) map.set(guest.id, guest);
+    return map;
+  }, [guests]);
+
+  useEffect(() => {
+    if (!highlightGuestId) return;
+    highlightRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = window.setTimeout(() => onClearHighlight?.(), 4000);
+    return () => window.clearTimeout(timer);
+  }, [highlightGuestId, onClearHighlight]);
 
   async function onAdjust(event: FormEvent, id: string) {
     event.preventDefault();
@@ -101,6 +119,7 @@ export function GuestsPanel({
               {guests.map((guest) => (
                 <tr
                   key={guest.id}
+                  ref={highlightGuestId === guest.id ? highlightRef : undefined}
                   className={`border-t border-[var(--line)] ${
                     highlightGuestId === guest.id
                       ? "bg-[color-mix(in_oklab,var(--jade)_12%,white)]"
@@ -139,7 +158,7 @@ export function GuestsPanel({
                         title={readOnly ? adminCopy.viewerControlHint : undefined}
                         className="admin-btn admin-btn-primary h-9 px-3 text-xs"
                       >
-                        Save
+                        {adminCopy.savePoints}
                       </button>
                     </form>
                   </td>
@@ -191,46 +210,60 @@ export function GuestsPanel({
               </tr>
             </thead>
             <tbody>
-              {redemptions.map((item) => (
-                <tr key={item.id} className="border-t border-[var(--line)]">
-                  <td className="px-4 py-3">
-                    <p className="font-medium">
-                      {item.points} pts · ~${item.discountUsd ?? "?"}
-                    </p>
-                    <p className="text-xs text-[var(--ink-soft)]">
-                      {item.userId}
-                      {item.note ? ` · ${item.note}` : ""}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3 capitalize">{item.status}</td>
-                  <td className="px-4 py-3">
-                    {item.status === "pending" ? (
-                      <div className="flex gap-2">
+              {redemptions.map((item) => {
+                const guest = guestById.get(item.userId);
+                return (
+                  <tr key={item.id} className="border-t border-[var(--line)]">
+                    <td className="px-4 py-3">
+                      <p className="font-medium">
+                        {item.points} pts · ~${item.discountUsd ?? "?"}
+                      </p>
+                      <p className="text-xs text-[var(--ink-soft)]">
+                        {guest
+                          ? `${guest.name} · ${guest.email}`
+                          : adminCopy.redemptionGuestUnknown}
+                        {item.note ? ` · ${item.note}` : ""}
+                      </p>
+                      {item.bookingId && onOpenInquiry ? (
                         <button
                           type="button"
-                          disabled={readOnly || busy === item.id}
-                          title={readOnly ? adminCopy.viewerControlHint : undefined}
-                          onClick={() => void onRedeem(item.id, "approved")}
-                          className="admin-btn admin-btn-primary h-8 px-3 text-xs"
+                          className="mt-1 text-xs font-medium text-[var(--jade)] hover:text-[var(--jade-deep)]"
+                          onClick={() => onOpenInquiry(item.bookingId!)}
                         >
-                          Approve
+                          {adminCopy.openLinkedInquiry}
                         </button>
-                        <button
-                          type="button"
-                          disabled={readOnly || busy === item.id}
-                          title={readOnly ? adminCopy.viewerControlHint : undefined}
-                          onClick={() => void onRedeem(item.id, "rejected")}
-                          className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-[var(--ink-soft)]">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 capitalize">{item.status}</td>
+                    <td className="px-4 py-3">
+                      {item.status === "pending" ? (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={readOnly || busy === item.id}
+                            title={readOnly ? adminCopy.viewerControlHint : undefined}
+                            onClick={() => void onRedeem(item.id, "approved")}
+                            className="admin-btn admin-btn-primary h-8 px-3 text-xs"
+                          >
+                            {adminCopy.approveRedemption}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={readOnly || busy === item.id}
+                            title={readOnly ? adminCopy.viewerControlHint : undefined}
+                            onClick={() => void onRedeem(item.id, "rejected")}
+                            className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
+                          >
+                            {adminCopy.rejectRedemption}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[var(--ink-soft)]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
               {redemptions.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-10 text-center text-[var(--ink-soft)]">

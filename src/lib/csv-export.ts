@@ -1,4 +1,6 @@
-import type { AdminBooking } from "@/lib/api";
+import type { AdminAnalytics, AdminBooking, GuestProfile } from "@/lib/api";
+import type { TripPlanRow } from "@/lib/trip-plan-types";
+import { planSummaryEn } from "@/lib/trip-plan-types";
 import { nightsBetween, statusOf } from "@/lib/format";
 
 function csvCell(value: string | number | null | undefined) {
@@ -7,6 +9,14 @@ function csvCell(value: string | number | null | undefined) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;
+}
+
+function csvLines(header: string[], rows: (string | number | null | undefined)[][]) {
+  const lines = [header.join(",")];
+  for (const row of rows) {
+    lines.push(row.map(csvCell).join(","));
+  }
+  return lines.join("\n");
 }
 
 export function inquiriesToCsv(rows: AdminBooking[], labels: Record<string, string>) {
@@ -24,15 +34,24 @@ export function inquiriesToCsv(rows: AdminBooking[], labels: Record<string, stri
     "nights",
     "guests",
     "created_at",
+    "updated_at",
+    "replied_at",
+    "reply_channel",
+    "deposit_status",
+    "deposit_amount_usd",
+    "confirmation_number",
+    "user_id",
+    "points_awarded",
+    "discount_usd",
     "message",
   ];
-  const lines = [header.join(",")];
-  for (const item of rows) {
-    const selectionLabel = item.selection
-      ? (labels[item.selection] ?? item.selection)
-      : item.interest;
-    lines.push(
-      [
+  return csvLines(
+    header,
+    rows.map((item) => {
+      const selectionLabel = item.selection
+        ? (labels[item.selection] ?? item.selection)
+        : item.interest;
+      return [
         item.id,
         item.name,
         item.email,
@@ -46,13 +65,112 @@ export function inquiriesToCsv(rows: AdminBooking[], labels: Record<string, stri
         nightsBetween(item.checkIn, item.checkOut),
         item.guests,
         item.createdAt,
+        item.updatedAt ?? "",
+        item.repliedAt ?? "",
+        item.replyChannel ?? "",
+        item.depositStatus ?? "none",
+        item.depositAmountUsd ?? "",
+        item.confirmationNumber ?? "",
+        item.userId ?? "",
+        item.pointsAwarded ?? "",
+        item.discountUsd ?? "",
         item.message ?? "",
-      ]
-        .map(csvCell)
-        .join(","),
-    );
+      ];
+    }),
+  );
+}
+
+export function plansToCsv(rows: TripPlanRow[]) {
+  const header = [
+    "id",
+    "summary",
+    "source",
+    "days",
+    "estimated_usd",
+    "check_in",
+    "check_out",
+    "guests",
+    "interests",
+    "user_id",
+    "created_at",
+    "notes",
+  ];
+  return csvLines(
+    header,
+    rows.map((plan) => [
+      plan.id ?? "",
+      planSummaryEn(plan),
+      plan.source ?? "",
+      plan.days?.length ?? 0,
+      plan.estimatedUsd ?? "",
+      plan.checkIn ?? "",
+      plan.checkOut ?? "",
+      plan.guests ?? "",
+      (plan.interests ?? []).join("|"),
+      plan.userId ?? "",
+      plan.createdAt ?? "",
+      plan.notes ?? "",
+    ]),
+  );
+}
+
+export function guestsToCsv(rows: GuestProfile[]) {
+  const header = [
+    "id",
+    "name",
+    "email",
+    "phone",
+    "email_verified",
+    "points_balance",
+    "created_at",
+  ];
+  return csvLines(
+    header,
+    rows.map((guest) => [
+      guest.id,
+      guest.name,
+      guest.email,
+      guest.phone ?? "",
+      guest.emailVerified ? "yes" : "no",
+      guest.pointsBalance,
+      guest.createdAt,
+    ]),
+  );
+}
+
+export function summaryToCsv(analytics: AdminAnalytics, labels: Record<string, string>) {
+  const mix = analytics.interestMix;
+  const rows: (string | number | null | undefined)[][] = [
+    ["from", analytics.from],
+    ["to", analytics.to],
+    ["inquiries", analytics.inquiries],
+    ["status_new", analytics.statusNew],
+    ["status_replied", analytics.statusReplied],
+    ["status_confirmed", analytics.statusConfirmed],
+    ["status_closed", analytics.statusClosed],
+    ["replied_rate_pct", analytics.repliedRate],
+    ["confirm_rate_pct", analytics.confirmRate],
+    ["avg_nights", analytics.avgNights],
+    ["deposits_paid_count", analytics.depositsPaidCount],
+    ["deposits_paid_usd", analytics.depositsPaidUsd],
+    ["trip_plans", analytics.tripPlans],
+    ["trip_plans_ai", analytics.tripPlansAi],
+    ["trip_plans_sample", analytics.tripPlansSample],
+    ["guests_total", analytics.guestsTotal],
+    ["guests_new", analytics.guestsNew],
+    ["interest_tour", mix.tour],
+    ["interest_homestay", mix.homestay],
+    ["interest_both", mix.both],
+    ["interest_package", mix.package],
+  ];
+  for (const item of analytics.topSelections) {
+    rows.push([`top_selection:${labels[item.key] ?? item.key}`, item.count]);
   }
-  return lines.join("\n");
+  for (const day of analytics.dailyVolume) {
+    rows.push([`day:${day.date}:inquiries`, day.inquiries]);
+    rows.push([`day:${day.date}:plans`, day.plans]);
+  }
+  return csvLines(["metric", "value"], rows);
 }
 
 export function downloadCsv(filename: string, content: string) {

@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
-import type { AdminBooking, CalendarBlock } from "@/lib/api";
-import { staySlugFromSelection } from "@/lib/api";
+import type { AdminBooking, CalendarBlock, TravelPackage } from "@/lib/api";
+import { primaryStaySlugFromSelection } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -15,6 +16,7 @@ export function CalendarDayPanel({
   blocks,
   bookings,
   labels,
+  packages = [],
   onClose,
   onSelectBooking,
 }: {
@@ -23,6 +25,7 @@ export function CalendarDayPanel({
   blocks: CalendarBlock[];
   bookings: AdminBooking[];
   labels: Record<string, string>;
+  packages?: TravelPackage[];
   onClose: () => void;
   onSelectBooking?: (id: string) => void;
 }) {
@@ -31,6 +34,7 @@ export function CalendarDayPanel({
   const panelRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (open) {
@@ -164,7 +168,10 @@ export function CalendarDayPanel({
                             (booking.selection && labels[booking.selection]) ||
                             booking.selection ||
                             booking.interest;
-                          const staySlug = staySlugFromSelection(booking.selection);
+                          const staySlug = primaryStaySlugFromSelection(
+                            booking.selection,
+                            packages,
+                          );
                           return (
                             <li key={booking.id}>
                               <button

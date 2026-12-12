@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { upsertPackage, type TravelPackage } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 type Localized = { en: string; my: string };
 
@@ -65,6 +66,7 @@ export function PackageEditor({
   onDuplicate?: (source: TravelPackage) => void;
 }) {
   const editing = Boolean(initial?.slug && existingSlugs.includes(initial.slug));
+  useBodyScrollLock(true);
   const [pkg, setPkg] = useState<TravelPackage>(() => initial ?? emptyPackage());
   const [highlightsText, setHighlightsText] = useState(() =>
     (initial?.highlights ?? []).map((h) => `${h.en}||${h.my}`).join("\n"),

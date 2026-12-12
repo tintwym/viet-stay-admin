@@ -7,6 +7,7 @@ import { GuestsPanel } from "@/components/guests-panel";
 import { InquiryDrawer } from "@/components/inquiry-drawer";
 import { PlanDrawer } from "@/components/plan-drawer";
 import { AuditLogPanel } from "@/components/audit-log-panel";
+import { AnalyticsPanel } from "@/components/analytics-panel";
 import { FunnelPanel } from "@/components/funnel-panel";
 import { InquiryTable } from "@/components/inquiry-table";
 import { KpiGrid } from "@/components/kpi-grid";
@@ -61,7 +62,8 @@ import {
   type TravelPackage,
 } from "@/lib/api";
 import { downloadCsv, inquiriesToCsv } from "@/lib/csv-export";
-import { markInquirySeen } from "@/lib/inquiry-notifications";
+import { downloadInquiriesPdf } from "@/lib/pdf-export";
+import { markInquirySeen, unseenInquiryCount } from "@/lib/inquiry-notifications";
 
 type Health = Awaited<ReturnType<typeof fetchAdminHealth>>;
 type Channels = Awaited<ReturnType<typeof fetchNotifyChannels>>;
@@ -72,6 +74,7 @@ export default function AdminHomePage() {
   const adminRole = useSyncExternalStore(subscribeAdminToken, getAdminRole, () => null);
   const adminEmail = useSyncExternalStore(subscribeAdminToken, getAdminEmail, () => null);
   const readOnly = adminRole === "viewer";
+  const [loginEmail, setLoginEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -193,6 +196,23 @@ export default function AdminHomePage() {
       }
       setConsoleStatusHint(adminCopy.loadingConsole);
 
+      const resourceNames = [
+        "Health",
+        "Inquiries",
+        "Trip plans",
+        "Notify channels",
+        "Booking targets",
+        "Guests",
+        "Redemptions",
+        "Calendar blocks",
+        "Tours",
+        "Homestays",
+        "Packages",
+        "Admin users",
+        "Audit log",
+        "Stay reviews",
+      ] as const;
+
       const results = await Promise.allSettled([
         fetchAdminHealth(),
         fetchAdminBookings(),
@@ -220,8 +240,8 @@ export default function AdminHomePage() {
         if (result.status !== "rejected") return [];
         const reason = result.reason;
         const message =
-          reason instanceof Error ? reason.message : `Request ${index} failed`;
-        return [{ message, reason }];
+          reason instanceof Error ? reason.message : `${resourceNames[index]} failed`;
+        return [{ message, reason, name: resourceNames[index] }];
       });
 
       const unauthorized = failures.some(({ message, reason }) => {
@@ -260,11 +280,7 @@ export default function AdminHomePage() {
       setStayReviews(value(13, []));
 
       if (failures.length > 0) {
-        setError(
-          failures.length === 1
-            ? failures[0].message
-            : `${failures[0].message} (+${failures.length - 1} more)`,
-        );
+        setError(adminCopy.loadFailedNamed(failures.map((item) => item.name).join(", ")));
       } else {
         setError(null);
       }
@@ -323,8 +339,13 @@ export default function AdminHomePage() {
 
   const matchedGuestForInquiry = useMemo(() => {
     if (!selected) return null;
+    if (selected.userId && guests.some((guest) => guest.id === selected.userId)) {
+      return selected.userId;
+    }
     return guestByEmail.get(selected.email.trim().toLowerCase()) ?? null;
-  }, [guestByEmail, selected]);
+  }, [guestByEmail, guests, selected]);
+
+  const unseenCount = useMemo(() => unseenInquiryCount(bookings), [bookings, tick]);
 
   const planRelatedInquiryIds = useMemo(() => {
     if (!selectedPlan?.userId) return [];
@@ -343,8 +364,9 @@ export default function AdminHomePage() {
         await ensureApiAwake();
       }
       setLoginStatusHint(adminCopy.signingIn);
-      const result = await adminLogin(password);
+      const result = await adminLogin(password, loginEmail.trim() || undefined);
       setPassword("");
+      setLoginEmail("");
       setAdminRole(result.role);
       setAdminEmail(result.email);
       setAdminToken(result.token);
@@ -375,7 +397,11 @@ export default function AdminHomePage() {
       const updated = await updateBookingStatus(id, status, hostItineraryNotes, replyChannel, options);
       setBookings((prev) => prev.map((item) => (item.id === id ? updated : item)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : adminCopy.statusUpdateFailed);
+      if (err instanceof ApiError && err.status === 409) {
+        setError(adminCopy.datesConflict);
+      } else {
+        setError(err instanceof Error ? err.message : adminCopy.statusUpdateFailed);
+      }
     } finally {
       setSavingId(null);
     }
@@ -483,6 +509,10 @@ export default function AdminHomePage() {
     downloadCsv(`anviet-inquiries-${suffix}-${stamp}.csv`, inquiriesToCsv(rows, labels));
   }
 
+  function exportInquiriesPdf(rows: AdminBooking[]) {
+    downloadInquiriesPdf(rows, labels);
+  }
+
   function selectPlan(id: string) {
     setSelectedPlanId(id);
     setSelectedId(null);
@@ -491,10 +521,12 @@ export default function AdminHomePage() {
   if (!token) {
     return (
       <LoginScreen
+        email={loginEmail}
         password={password}
         error={error}
         loading={loading}
         statusHint={loginStatusHint}
+        onEmailChange={setLoginEmail}
         onPasswordChange={setPassword}
         onSubmit={onLogin}
       />
@@ -526,6 +558,7 @@ export default function AdminHomePage() {
           email: !!channels?.email,
         }}
         bookings={bookings}
+        unseenInquiryCount={unseenCount}
         onOpenInquiry={openInquiryById}
       >
         {readOnly ? (
@@ -564,6 +597,15 @@ export default function AdminHomePage() {
             className={`space-y-5 transition-opacity ${refreshing ? "opacity-90" : "opacity-100"}`}
           >
             {(section === "overview" || section === "inquiries") && <KpiGrid items={kpiItems} />}
+
+            {section === "analytics" ? (
+              <AnalyticsPanel
+                bookings={bookings}
+                plans={plans}
+                guests={guests}
+                labels={labels}
+              />
+            ) : null}
 
             {section === "overview" ? (
               <div className="space-y-5">
@@ -686,6 +728,19 @@ export default function AdminHomePage() {
                         ? adminCopy.exportCsvSelected
                         : adminCopy.exportCsv}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportInquiriesPdf(
+                          selectedInquiryIds.size > 0
+                            ? visible.filter((item) => selectedInquiryIds.has(item.id))
+                            : visible,
+                        )
+                      }
+                      className="admin-btn admin-btn-ghost h-8 px-3 text-xs"
+                    >
+                      {adminCopy.exportPdf}
+                    </button>
                     <label className="relative">
                       <Search
                         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
@@ -751,6 +806,8 @@ export default function AdminHomePage() {
                 readOnly={readOnly}
                 onChanged={() => setTick((n) => n + 1)}
                 onOpenInquiriesForEmail={openInquiriesForEmail}
+                onOpenInquiry={openInquiryById}
+                onClearHighlight={() => setHighlightGuestId(null)}
               />
             ) : null}
 
