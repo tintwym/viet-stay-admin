@@ -1,10 +1,11 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   createAdminTransport,
   deleteAdminTransport,
   fetchAdminTransport,
+  fetchTourDepartures,
   updateAdminTransport,
   type TransportVehicle,
   type TransportVehicleRequest,
@@ -54,12 +55,24 @@ export function TransportPanel({
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<TransportVehicleRequest>(emptyForm);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [assignedByVehicle, setAssignedByVehicle] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setRows(await fetchAdminTransport());
+      const [vehicles, departures] = await Promise.all([
+        fetchAdminTransport(),
+        fetchTourDepartures(undefined, true),
+      ]);
+      setRows(vehicles);
+      const counts: Record<string, number> = {};
+      for (const dep of departures) {
+        if (!dep.vehicleId) continue;
+        counts[dep.vehicleId] = (counts[dep.vehicleId] ?? 0) + 1;
+      }
+      setAssignedByVehicle(counts);
     } catch (err) {
       setError(err instanceof Error ? err.message : adminCopy.transportLoadFailed);
     } finally {
@@ -70,6 +83,11 @@ export function TransportPanel({
   useEffect(() => {
     void load();
   }, [load]);
+
+  const visibleRows = useMemo(() => {
+    if (statusFilter === "all") return rows;
+    return rows.filter((row) => row.status === statusFilter);
+  }, [rows, statusFilter]);
 
   function startEdit(row: TransportVehicle) {
     setEditingId(row.id);
@@ -109,11 +127,28 @@ export function TransportPanel({
 
   return (
     <section className="admin-panel p-5">
-      <div className="min-w-0">
-        <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-          {adminCopy.transportTitle}
-        </h2>
-        <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.transportHint}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+            {adminCopy.transportTitle}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.transportHint}</p>
+        </div>
+        <label className="text-xs font-medium text-[var(--ink-soft)]">
+          Status
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="mt-1 block min-w-[10rem] rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
+          >
+            <option value="all">All</option>
+            {["available", "assigned", "maintenance", "inactive"].map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {error ? <p className="admin-error-banner mt-3" role="alert">{error}</p> : null}
@@ -125,6 +160,7 @@ export function TransportPanel({
               <th className="px-2 py-2 font-medium">Vehicle</th>
               <th className="px-2 py-2 font-medium">Type</th>
               <th className="px-2 py-2 font-medium">Seats</th>
+              <th className="px-2 py-2 font-medium">Assigned</th>
               <th className="px-2 py-2 font-medium">Driver</th>
               <th className="px-2 py-2 font-medium">Transfer</th>
               <th className="px-2 py-2 font-medium">Status</th>
@@ -132,7 +168,7 @@ export function TransportPanel({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {visibleRows.map((row) => (
               <tr key={row.id} className="border-b border-[var(--line)] last:border-b-0">
                 <td className="px-2 py-2">
                   <span className="font-medium text-[var(--jade-deep)]">{row.label}</span>
@@ -144,6 +180,9 @@ export function TransportPanel({
                 </td>
                 <td className="px-2 py-2 capitalize">{row.vehicleType}</td>
                 <td className="px-2 py-2">{row.capacity}</td>
+                <td className="px-2 py-2 tabular-nums">
+                  {assignedByVehicle[row.id] ?? 0}
+                </td>
                 <td className="px-2 py-2">{row.driverName || "—"}</td>
                 <td className="px-2 py-2">
                   {row.transferPriceUsd != null ? `$${row.transferPriceUsd}` : "—"}
@@ -185,16 +224,16 @@ export function TransportPanel({
                 </td>
               </tr>
             ))}
-            {!loading && rows.length === 0 ? (
+            {!loading && visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
+                <td colSpan={8} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
                   {adminCopy.transportEmpty}
                 </td>
               </tr>
             ) : null}
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
+                <td colSpan={8} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
                   {adminCopy.loading}
                 </td>
               </tr>

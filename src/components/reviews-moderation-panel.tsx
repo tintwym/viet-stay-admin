@@ -41,6 +41,7 @@ export function ReviewsModerationPanel({
   onChanged: () => void;
 }) {
   const [slugFilter, setSlugFilter] = useState<string>("");
+  const [publishedFilter, setPublishedFilter] = useState<"all" | "published" | "draft">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<StayReviewUpsert>(() => emptyForm(stays[0]?.slug ?? ""));
   const [busy, setBusy] = useState(false);
@@ -63,9 +64,12 @@ export function ReviewsModerationPanel({
   );
 
   const visible = useMemo(() => {
-    if (!slugFilter) return reviews;
-    return reviews.filter((row) => row.slug === slugFilter);
-  }, [reviews, slugFilter]);
+    let list = reviews;
+    if (slugFilter) list = list.filter((row) => row.slug === slugFilter);
+    if (publishedFilter === "published") list = list.filter((row) => row.published);
+    if (publishedFilter === "draft") list = list.filter((row) => !row.published);
+    return list;
+  }, [reviews, slugFilter, publishedFilter]);
 
   function beginCreate() {
     setEditingId(null);
@@ -148,6 +152,20 @@ export function ReviewsModerationPanel({
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.reviewsModerationHint}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-w-[10rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
+            Published
+            <select
+              value={publishedFilter}
+              onChange={(e) =>
+                setPublishedFilter(e.target.value as "all" | "published" | "draft")
+              }
+              className="admin-input"
+            >
+              <option value="all">All</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
           <label className="flex min-w-[12rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsPickStay}
             <Select

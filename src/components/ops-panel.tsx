@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
 import { AlertsPanel } from "@/components/alerts-panel";
@@ -21,9 +21,11 @@ import {
   deleteHomestay,
   deletePackage,
   deleteTour,
+  fetchAdminOverview,
   homestaySlugsFromSelection,
   primaryStaySlugFromSelection,
   updateCalendarBlock,
+  type AdminOverview,
   type AdminBooking,
   type AdminStayReview,
   type AdminUser,
@@ -82,6 +84,66 @@ export type OpsFocus =
   | "tours"
   | "admins"
   | "promotions";
+
+function FinanceOverviewStrip({ refreshKey }: { refreshKey: number }) {
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchAdminOverview()
+      .then(setOverview)
+      .catch((err) => {
+        setOverview(null);
+        setError(err instanceof Error ? err.message : "Could not load overview");
+      });
+  }, [refreshKey]);
+
+  return (
+    <section className="admin-panel p-4">
+      <h2 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
+        Finance overview
+      </h2>
+      {error ? (
+        <p className="admin-error-banner mt-2" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <OverviewStat
+          label="Deposits paid"
+          value={
+            overview
+              ? `${overview.depositsPaidCount} · $${overview.depositsPaidUsd.toLocaleString()}`
+              : "—"
+          }
+        />
+        <OverviewStat
+          label="Open support tickets"
+          value={overview != null ? String(overview.ticketsOpen) : "—"}
+        />
+        <OverviewStat
+          label="Pending expenses"
+          value={
+            overview != null ? `$${overview.expensesPendingUsd.toLocaleString()}` : "—"
+          }
+        />
+        <OverviewStat
+          label="Open inquiries"
+          value={overview != null ? String(overview.inquiriesOpen) : "—"}
+        />
+      </div>
+    </section>
+  );
+}
+
+function OverviewStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2.5">
+      <p className="text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">{label}</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--ink)]">{value}</p>
+    </div>
+  );
+}
 
 function showOps(focus: OpsFocus, id: Exclude<OpsFocus, "all" | "schedule" | "promotions">) {
   if (focus === "all") return true;
@@ -150,6 +212,13 @@ export function OpsPanel({
   const [viewMonth, setViewMonth] = useState(now.getMonth());
   const [stayCalendarFilter, setStayCalendarFilter] = useState<StayCalendarFilter>("all");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [financeRefreshKey, setFinanceRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (focus === "finance" || focus === "all") {
+      setFinanceRefreshKey((n) => n + 1);
+    }
+  }, [focus]);
 
   const confirmedStays = useMemo(
     () =>
@@ -301,8 +370,32 @@ export function OpsPanel({
     role: "ops",
   });
   const [catalogDraft, setCatalogDraft] = useState<CatalogDraft>(null);
+  const [homestayOpsFilter, setHomestayOpsFilter] = useState<"all" | "active" | "inactive">(
+    "all",
+  );
+  const [homestayFeaturedFilter, setHomestayFeaturedFilter] = useState<"all" | "featured">("all");
+  const [packageInquiryFilter, setPackageInquiryFilter] = useState<"all" | "open" | "closed">(
+    "all",
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredStays = useMemo(() => {
+    return stays.filter((stay) => {
+      const ops = stay.opsStatus === "inactive" ? "inactive" : "active";
+      if (homestayOpsFilter !== "all" && ops !== homestayOpsFilter) return false;
+      if (homestayFeaturedFilter === "featured" && stay.featured !== true) return false;
+      return true;
+    });
+  }, [stays, homestayOpsFilter, homestayFeaturedFilter]);
+
+  const filteredPackages = useMemo(() => {
+    return packages.filter((pkg) => {
+      if (packageInquiryFilter === "open") return pkg.inquiryOpen !== false;
+      if (packageInquiryFilter === "closed") return pkg.inquiryOpen === false;
+      return true;
+    });
+  }, [packages, packageInquiryFilter]);
 
   function resetBlockForm() {
     setBlockForm({
@@ -790,6 +883,7 @@ export function OpsPanel({
 
       {showOps(focus, "finance") ? (
       <div id="ops-finance" className="scroll-mt-28 space-y-5">
+        <FinanceOverviewStrip refreshKey={financeRefreshKey} />
         <div id="ops-alerts" className="scroll-mt-28">
           <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
         </div>
@@ -813,13 +907,23 @@ export function OpsPanel({
 
       {showOps(focus, "support") ? (
       <div id="ops-support" className="scroll-mt-28">
-        <SupportTicketsPanel readOnly={readOnly} onChanged={onChanged} />
+        <SupportTicketsPanel
+          readOnly={readOnly}
+          onChanged={onChanged}
+          onOpenInquiry={onOpenInquiry}
+        />
       </div>
       ) : null}
 
       {showOps(focus, "rooms") ? (
       <div id="ops-rooms" className="scroll-mt-28">
-        <RoomsPanel stays={stays} readOnly={readOnly} onChanged={onChanged} />
+        <RoomsPanel
+          stays={stays}
+          bookings={bookings}
+          packages={packages}
+          readOnly={readOnly}
+          onChanged={onChanged}
+        />
       </div>
       ) : null}
 
@@ -843,17 +947,50 @@ export function OpsPanel({
             Add stay
           </button>
         </div>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Ops status
+            <select
+              className="admin-input mt-1 min-w-[8rem]"
+              value={homestayOpsFilter}
+              onChange={(event) =>
+                setHomestayOpsFilter(event.target.value as "all" | "active" | "inactive")
+              }
+            >
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Featured
+            <select
+              className="admin-input mt-1 min-w-[8rem]"
+              value={homestayFeaturedFilter}
+              onChange={(event) =>
+                setHomestayFeaturedFilter(event.target.value as "all" | "featured")
+              }
+            >
+              <option value="all">All</option>
+              <option value="featured">Featured only</option>
+            </select>
+          </label>
+        </div>
         <div className="mt-4">
           <CatalogList
             readOnly={readOnly}
             title="Homestays"
-            rows={stays.map((stay) => ({
-              key: stay.slug,
-              label: stay.title.en,
-              meta: adminCopy.guestsMeta(stay.priceFromUsd, stay.maxGuests),
-              onEdit: () => setCatalogDraft({ kind: "homestay", item: stay }),
-              onDelete: () => void removeCatalog("homestay", stay.slug),
-            }))}
+            rows={filteredStays.map((stay) => {
+              const ops = stay.opsStatus === "inactive" ? "inactive" : "active";
+              const featuredLabel = stay.featured === true ? "featured" : "not featured";
+              return {
+                key: stay.slug,
+                label: stay.title.en,
+                meta: `${featuredLabel} · ops ${ops} · ${adminCopy.guestsMeta(stay.priceFromUsd, stay.maxGuests)}`,
+                onEdit: () => setCatalogDraft({ kind: "homestay", item: stay }),
+                onDelete: () => void removeCatalog("homestay", stay.slug),
+              };
+            })}
           />
         </div>
       </section>
@@ -880,30 +1017,52 @@ export function OpsPanel({
           </button>
         </div>
         <div className="mt-4">
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Inquiry
+            <select
+              className="admin-input mt-1 min-w-[10rem]"
+              value={packageInquiryFilter}
+              onChange={(event) =>
+                setPackageInquiryFilter(event.target.value as "all" | "open" | "closed")
+              }
+            >
+              <option value="all">All</option>
+              <option value="open">Open</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+        </div>
+        <div className="mt-4">
           <CatalogList
             readOnly={readOnly}
             title="Packages"
-            rows={packages.map((pkg) => ({
-              key: pkg.slug,
-              label: pkg.title.en,
-              meta: `${pkg.inquiryOpen === false ? adminCopy.packageInquiryClosed : adminCopy.packageInquiryOpen} · $${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
-              onEdit: () => setCatalogDraft({ kind: "package", item: pkg }),
-              onDuplicate: () => {
-                const slug = duplicatePackageSlug(pkg.slug, packageSlugs);
-                setCatalogDraft({
-                  kind: "package",
-                  item: {
-                    ...pkg,
-                    slug,
-                    title: {
-                      en: `${pkg.title.en} (copy)`,
-                      my: pkg.title.my,
+            rows={filteredPackages.map((pkg) => {
+              const inquiryLabel =
+                pkg.inquiryOpen === false
+                  ? adminCopy.packageInquiryClosed
+                  : adminCopy.packageInquiryOpen;
+              return {
+                key: pkg.slug,
+                label: pkg.title.en,
+                meta: `${inquiryLabel} · $${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
+                onEdit: () => setCatalogDraft({ kind: "package", item: pkg }),
+                onDuplicate: () => {
+                  const slug = duplicatePackageSlug(pkg.slug, packageSlugs);
+                  setCatalogDraft({
+                    kind: "package",
+                    item: {
+                      ...pkg,
+                      slug,
+                      title: {
+                        en: `${pkg.title.en} (copy)`,
+                        my: pkg.title.my,
+                      },
                     },
-                  },
-                });
-              },
-              onDelete: () => void removeCatalog("package", pkg.slug),
-            }))}
+                  });
+                },
+                onDelete: () => void removeCatalog("package", pkg.slug),
+              };
+            })}
           />
         </div>
       </section>

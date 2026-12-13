@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   createAdminSupportTicket,
   deleteAdminSupportTicket,
@@ -39,12 +39,28 @@ function fromRow(row: SupportTicket): SupportTicketRequest {
   };
 }
 
+const PRIORITY_RANK: Record<string, number> = {
+  urgent: 0,
+  high: 1,
+  normal: 2,
+  low: 3,
+};
+
+const STATUS_RANK: Record<string, number> = {
+  open: 0,
+  in_progress: 1,
+  resolved: 2,
+  closed: 3,
+};
+
 export function SupportTicketsPanel({
   readOnly = false,
   onChanged,
+  onOpenInquiry,
 }: {
   readOnly?: boolean;
   onChanged?: () => void;
+  onOpenInquiry?: (id: string) => void;
 }) {
   const [rows, setRows] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(false);
@@ -71,6 +87,17 @@ export function SupportTicketsPanel({
   useEffect(() => {
     void load();
   }, [load]);
+
+  const sortedRows = useMemo(() => {
+    return [...rows].sort((a, b) => {
+      const p =
+        (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9);
+      if (p !== 0) return p;
+      const s = (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9);
+      if (s !== 0) return s;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [rows]);
 
   function startEdit(row: SupportTicket) {
     setEditingId(row.id);
@@ -150,16 +177,27 @@ export function SupportTicketsPanel({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {sortedRows.map((row) => (
               <tr key={row.id} className="border-b border-[var(--line)] last:border-b-0">
                 <td className="max-w-[14rem] px-2 py-2">
                   <span className="line-clamp-2 font-medium text-[var(--jade-deep)]">
                     {row.subject}
                   </span>
                   {row.bookingId ? (
-                    <span className="mt-0.5 block font-mono text-[10px] text-[var(--ink-soft)]">
-                      {row.bookingId}
-                    </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[10px] text-[var(--ink-soft)]">
+                        {row.bookingId}
+                      </span>
+                      {onOpenInquiry ? (
+                        <button
+                          type="button"
+                          className="text-xs font-medium text-[var(--jade)] hover:text-[var(--jade-deep)]"
+                          onClick={() => onOpenInquiry(row.bookingId!)}
+                        >
+                          Open inquiry
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </td>
                 <td className="px-2 py-2 text-xs">
@@ -255,7 +293,7 @@ export function SupportTicketsPanel({
               onChange={(e) => setForm((prev) => ({ ...prev, priority: e.target.value }))}
               className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
             >
-              {["low", "normal", "high"].map((priority) => (
+              {["low", "normal", "high", "urgent"].map((priority) => (
                 <option key={priority} value={priority}>
                   {priority}
                 </option>

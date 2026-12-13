@@ -1,4 +1,12 @@
-import type { AdminAnalytics, AdminBooking, GuestProfile } from "@/lib/api";
+import type {
+  AdminAnalytics,
+  AdminBooking,
+  FinanceExpense,
+  GuestProfile,
+  StayRoom,
+  SupportTicket,
+  TourGuide,
+} from "@/lib/api";
 import type { TripPlanRow } from "@/lib/trip-plan-types";
 import { planSummaryEn } from "@/lib/trip-plan-types";
 import { nightsBetween, statusOf } from "@/lib/format";
@@ -134,6 +142,140 @@ export function guestsToCsv(rows: GuestProfile[]) {
       guest.emailVerified ? "yes" : "no",
       guest.pointsBalance,
       guest.createdAt,
+    ]),
+  );
+}
+
+export function expensesToCsv(rows: FinanceExpense[]) {
+  const header = [
+    "id",
+    "category",
+    "amount_usd",
+    "description",
+    "incurred_on",
+    "status",
+    "notes",
+    "created_at",
+    "updated_at",
+  ];
+  return csvLines(
+    header,
+    rows.map((item) => [
+      item.id,
+      item.category,
+      item.amountUsd,
+      item.description,
+      item.incurredOn,
+      item.status,
+      item.notes ?? "",
+      item.createdAt,
+      item.updatedAt,
+    ]),
+  );
+}
+
+export function roomsToCsv(rows: StayRoom[]) {
+  const header = [
+    "id",
+    "stay_slug",
+    "name",
+    "room_type",
+    "capacity_adults",
+    "capacity_children",
+    "facilities",
+    "price_usd",
+    "inventory_count",
+    "status",
+    "notes",
+    "image_url",
+    "created_at",
+    "updated_at",
+  ];
+  return csvLines(
+    header,
+    rows.map((item) => [
+      item.id,
+      item.staySlug,
+      item.name,
+      item.roomType,
+      item.capacityAdults,
+      item.capacityChildren,
+      (item.facilities ?? []).join("|"),
+      item.priceUsd,
+      item.inventoryCount,
+      item.status,
+      item.notes ?? "",
+      item.imageUrl ?? "",
+      item.createdAt,
+      item.updatedAt,
+    ]),
+  );
+}
+
+export function guidesToCsv(rows: TourGuide[]) {
+  const header = [
+    "id",
+    "name",
+    "email",
+    "phone",
+    "languages",
+    "specialization",
+    "experience_years",
+    "daily_fee_usd",
+    "status",
+    "notes",
+    "created_at",
+    "updated_at",
+  ];
+  return csvLines(
+    header,
+    rows.map((item) => [
+      item.id,
+      item.name,
+      item.email ?? "",
+      item.phone ?? "",
+      (item.languages ?? []).join("|"),
+      item.specialization ?? "",
+      item.experienceYears ?? "",
+      item.dailyFeeUsd ?? "",
+      item.status,
+      item.notes ?? "",
+      item.createdAt,
+      item.updatedAt,
+    ]),
+  );
+}
+
+export function ticketsToCsv(rows: SupportTicket[]) {
+  const header = [
+    "id",
+    "subject",
+    "guest_name",
+    "guest_email",
+    "booking_id",
+    "category",
+    "priority",
+    "status",
+    "body",
+    "admin_notes",
+    "created_at",
+    "updated_at",
+  ];
+  return csvLines(
+    header,
+    rows.map((item) => [
+      item.id,
+      item.subject,
+      item.guestName ?? "",
+      item.guestEmail ?? "",
+      item.bookingId ?? "",
+      item.category,
+      item.priority,
+      item.status,
+      item.body,
+      item.adminNotes ?? "",
+      item.createdAt,
+      item.updatedAt,
     ]),
   );
 }

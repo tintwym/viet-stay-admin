@@ -3,11 +3,15 @@
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Search } from "lucide-react";
 import { DashboardShell, type DashboardSection } from "@/components/dashboard-shell";
+import { DashboardOverview } from "@/components/dashboard-overview";
 import { GuestsPanel } from "@/components/guests-panel";
+import { CreateInquiryForm } from "@/components/create-inquiry-form";
 import { InquiryDrawer } from "@/components/inquiry-drawer";
 import { PlanDrawer } from "@/components/plan-drawer";
 import { AuditLogPanel } from "@/components/audit-log-panel";
 import { AnalyticsPanel } from "@/components/analytics-panel";
+import { NotifyChannelsPanel } from "@/components/notify-channels-panel";
+import { ReportsExportsPanel } from "@/components/reports-exports-panel";
 import { FunnelPanel } from "@/components/funnel-panel";
 import { InquiryTable } from "@/components/inquiry-table";
 import { KpiGrid } from "@/components/kpi-grid";
@@ -569,19 +573,23 @@ export default function AdminHomePage() {
           <div
             className={`space-y-5 transition-opacity ${refreshing ? "opacity-90" : "opacity-100"}`}
           >
-            {(section === "overview" || section === "inquiries") && <KpiGrid items={kpiItems} />}
+            {section === "inquiries" ? <KpiGrid items={kpiItems} /> : null}
 
             {section === "analytics" ? (
-              <AnalyticsPanel
-                bookings={bookings}
-                plans={plans}
-                guests={guests}
-                labels={labels}
-              />
+              <div className="space-y-5">
+                <AnalyticsPanel
+                  bookings={bookings}
+                  plans={plans}
+                  guests={guests}
+                  labels={labels}
+                />
+                <ReportsExportsPanel />
+              </div>
             ) : null}
 
             {section === "overview" ? (
               <div className="space-y-5">
+                <DashboardOverview onNavigate={setSection} />
                 <FunnelPanel bookings={bookings} labels={labels} />
 
                 {counts.new > 0 ? (
@@ -647,6 +655,15 @@ export default function AdminHomePage() {
                     {adminCopy.bookingsSectionHint}
                   </p>
                 </div>
+                <CreateInquiryForm
+                  readOnly={readOnly}
+                  labels={labels}
+                  onCreated={(booking) => {
+                    setBookings((prev) => [booking, ...prev]);
+                    setSelectedId(booking.id);
+                    setSection("inquiries");
+                  }}
+                />
                 <div className="sticky top-[3.25rem] z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-3 py-3 backdrop-blur-md">
                   <div className="flex flex-wrap gap-1.5">
                     {(["new", "replied", "confirmed", "closed", "canceled", "all"] as const).map((key) => (
@@ -832,7 +849,12 @@ export default function AdminHomePage() {
                   onChanged={() => setTick((n) => n + 1)}
                   onOpenInquiry={openInquiryById}
                 />
-                {section === "settings" ? <AuditLogPanel entries={auditLog} /> : null}
+                {section === "settings" ? (
+                  <>
+                    <NotifyChannelsPanel />
+                    <AuditLogPanel entries={auditLog} />
+                  </>
+                ) : null}
               </div>
             ) : null}
 
@@ -876,6 +898,11 @@ export default function AdminHomePage() {
         }
         matchedGuestId={matchedGuestForInquiry}
         onOpenGuest={openGuestFromInquiry}
+        onAssignmentSaved={(booking) =>
+          setBookings((prev) =>
+            prev.map((item) => (item.id === booking.id ? { ...item, ...booking } : item)),
+          )
+        }
       />
 
       <PlanDrawer

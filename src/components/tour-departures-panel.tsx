@@ -4,11 +4,15 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   createTourDeparture,
   deleteTourDeparture,
+  fetchAdminGuides,
+  fetchAdminTransport,
   fetchTourDepartures,
   updateTourDeparture,
   type Tour,
   type TourDepartureAdmin,
   type TourDepartureRequest,
+  type TourGuide,
+  type TransportVehicle,
 } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
 
@@ -19,7 +23,18 @@ function emptyForm(tourSlug: string): TourDepartureRequest {
     capacity: 12,
     notes: "",
     seatsBookedOverride: null,
+    guideId: null,
+    vehicleId: null,
   };
+}
+
+function sortGuidesForDropdown(guides: TourGuide[]): TourGuide[] {
+  return [...guides].sort((a, b) => {
+    const aActive = a.status === "active" ? 0 : 1;
+    const bActive = b.status === "active" ? 0 : 1;
+    if (aActive !== bActive) return aActive - bActive;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 export function TourDeparturesPanel({
@@ -39,6 +54,43 @@ export function TourDeparturesPanel({
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<TourDepartureRequest>(() => emptyForm(tours[0]?.slug ?? ""));
+  const [guides, setGuides] = useState<TourGuide[]>([]);
+  const [vehicles, setVehicles] = useState<TransportVehicle[]>([]);
+
+  const guideById = useMemo(() => {
+    const map = new Map<string, TourGuide>();
+    guides.forEach((guide) => map.set(guide.id, guide));
+    return map;
+  }, [guides]);
+
+  const vehicleById = useMemo(() => {
+    const map = new Map<string, TransportVehicle>();
+    vehicles.forEach((vehicle) => map.set(vehicle.id, vehicle));
+    return map;
+  }, [vehicles]);
+
+  const guideOptions = useMemo(() => sortGuidesForDropdown(guides), [guides]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [guideRows, vehicleRows] = await Promise.all([
+          fetchAdminGuides(),
+          fetchAdminTransport(),
+        ]);
+        if (!cancelled) {
+          setGuides(guideRows);
+          setVehicles(vehicleRows);
+        }
+      } catch {
+        /* guides/vehicles are optional for the table; departures still load */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const tourOptions = useMemo(
     () =>
@@ -84,6 +136,8 @@ export function TourDeparturesPanel({
       capacity: row.capacity,
       notes: row.notes ?? "",
       seatsBookedOverride: row.seatsBookedOverride,
+      guideId: row.guideId,
+      vehicleId: row.vehicleId,
     });
   }
 
@@ -103,6 +157,8 @@ export function TourDeparturesPanel({
       notes: form.notes?.trim() || undefined,
       seatsBookedOverride:
         form.seatsBookedOverride == null ? null : Number(form.seatsBookedOverride),
+      guideId: form.guideId?.trim() ? form.guideId : null,
+      vehicleId: form.vehicleId?.trim() ? form.vehicleId : null,
     };
     try {
       if (editingId) {
@@ -186,6 +242,8 @@ export function TourDeparturesPanel({
               <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColCapacity}</th>
               <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColBooked}</th>
               <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColLeft}</th>
+              <th className="px-2 py-2 font-medium">Guide</th>
+              <th className="px-2 py-2 font-medium">Vehicle</th>
               <th className="px-2 py-2 font-medium">{adminCopy.tourDepartureColNotes}</th>
               <th className="px-2 py-2 font-medium" />
             </tr>
@@ -209,6 +267,28 @@ export function TourDeparturesPanel({
                 </td>
                 <td className="px-2 py-2 tabular-nums font-medium text-[var(--jade-deep)]">
                   {adminCopy.tourDeparturesSeatsLeft(row.seatsLeft, row.capacity)}
+                </td>
+                <td className="px-2 py-2 text-xs">
+                  {row.guideId ? (
+                    guideById.get(row.guideId)?.name ?? row.guideId.slice(0, 8)
+                  ) : (
+                    <span className="text-[var(--ink-soft)]">Unassigned</span>
+                  )}
+                </td>
+                <td className="px-2 py-2 text-xs">
+                  {row.vehicleId ? (
+                    vehicleById.get(row.vehicleId)?.label ?? row.vehicleId.slice(0, 8)
+                  ) : (
+                    <span className="text-[var(--ink-soft)]">Unassigned</span>
+                  )}
+                  {row.assignmentConflict ? (
+                    <span
+                      className="ml-1 inline-block rounded bg-[color-mix(in_oklab,var(--lantern)_35%,white)] px-1 py-0.5 text-[10px] font-medium text-[var(--status-new-fg)]"
+                      title="Guide or vehicle double-booked on this date"
+                    >
+                      Conflict
+                    </span>
+                  ) : null}
                 </td>
                 <td
                   className="max-w-[min(12rem,28vw)] px-2 py-2 text-xs text-[var(--ink-soft)]"
@@ -253,14 +333,14 @@ export function TourDeparturesPanel({
             ))}
             {!loading && rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
+                <td colSpan={8} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
                   {adminCopy.tourDeparturesEmpty}
                 </td>
               </tr>
             ) : null}
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
+                <td colSpan={8} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
                   {adminCopy.loading}
                 </td>
               </tr>
@@ -316,6 +396,48 @@ export function TourDeparturesPanel({
                   }))
                 }
               />
+            </label>
+            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+              Guide
+              <select
+                className="admin-input mt-1"
+                value={form.guideId ?? ""}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    guideId: event.target.value === "" ? null : event.target.value,
+                  }))
+                }
+              >
+                <option value="">Unassigned</option>
+                {guideOptions.map((guide) => (
+                  <option key={guide.id} value={guide.id}>
+                    {guide.name}
+                    {guide.status !== "active" ? ` (${guide.status})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+              Vehicle
+              <select
+                className="admin-input mt-1"
+                value={form.vehicleId ?? ""}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    vehicleId: event.target.value === "" ? null : event.target.value,
+                  }))
+                }
+              >
+                <option value="">Unassigned</option>
+                {vehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {vehicle.label}
+                    {vehicle.status !== "active" ? ` (${vehicle.status})` : ""}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="block text-xs font-medium text-[var(--ink-soft)] sm:col-span-2 lg:col-span-4">
               {adminCopy.tourDepartureNotesLabel}

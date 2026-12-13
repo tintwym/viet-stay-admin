@@ -339,6 +339,9 @@ export type AdminBooking = {
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;
   depositAmountUsd?: number | null;
+  roomId?: string | null;
+  guideId?: string | null;
+  vehicleId?: string | null;
 };
 
 /** Booking target value for a stay is `homestay:<slug>`. */
@@ -455,6 +458,9 @@ export type Homestay = {
   hostNotes: { en: string; my: string };
   gettingHere?: { en: string; my: string } | null;
   grabTip?: { en: string; my: string } | null;
+  featured?: boolean | null;
+  /** active | inactive — admin ops; null means active */
+  opsStatus?: string | null;
 };
 
 export type TravelPackage = {
@@ -484,6 +490,9 @@ export type TourDepartureAdmin = {
   seatsLeft: number;
   notes: string | null;
   seatsBookedOverride: number | null;
+  guideId: string | null;
+  vehicleId: string | null;
+  assignmentConflict: boolean;
   createdAt: string;
 };
 
@@ -493,6 +502,8 @@ export type TourDepartureRequest = {
   capacity: number;
   notes?: string;
   seatsBookedOverride?: number | null;
+  guideId?: string | null;
+  vehicleId?: string | null;
 };
 
 export function fetchAdminBookings() {
@@ -533,6 +544,57 @@ export function fetchAdminAnalytics(from?: string, to?: string) {
   if (to) params.set("to", to);
   const q = params.toString();
   return request<AdminAnalytics>(`/api/admin/analytics${q ? `?${q}` : ""}`);
+}
+
+export type AdminOverview = {
+  guests: number;
+  homestays: number;
+  rooms: number;
+  packages: number;
+  tours: number;
+  inquiriesOpen: number;
+  inquiriesConfirmed: number;
+  inquiriesAll: number;
+  depositsPaidCount: number;
+  depositsPaidUsd: number;
+  guidesActive: number;
+  vehiclesAvailable: number;
+  ticketsOpen: number;
+  expensesPendingUsd: number;
+};
+
+export function fetchAdminOverview() {
+  return request<AdminOverview>("/api/admin/overview");
+}
+
+export function createAdminBooking(payload: {
+  name: string;
+  email: string;
+  phone?: string | null;
+  interest: string;
+  selection?: string | null;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  message?: string | null;
+  roomId?: string | null;
+  guideId?: string | null;
+  vehicleId?: string | null;
+}) {
+  return request<AdminBooking>("/api/admin/bookings", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateBookingAssignment(
+  id: string,
+  payload: { roomId?: string | null; guideId?: string | null; vehicleId?: string | null },
+) {
+  return request<AdminBooking>(`/api/admin/bookings/${encodeURIComponent(id)}/assignment`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function updateBookingStatus(
@@ -964,6 +1026,7 @@ export type StayRoom = {
   inventoryCount: number;
   status: string;
   notes: string | null;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -979,6 +1042,7 @@ export type StayRoomRequest = {
   inventoryCount: number;
   status: string;
   notes?: string | null;
+  imageUrl?: string | null;
 };
 
 export type TourGuide = {

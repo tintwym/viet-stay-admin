@@ -18,12 +18,20 @@ import {
   BOOKING_STATUSES,
   createBookingGuestShare,
   fetchAdminBookingMessages,
+  fetchAdminGuides,
+  fetchAdminRooms,
+  fetchAdminTransport,
   getGuestSiteUrl,
   postAdminBookingMessage,
+  staySlugFromSelection,
+  updateBookingAssignment,
   type AdminBooking,
   type BookingStatus,
   type InquiryMessageAdmin,
   type ReplyChannel,
+  type StayRoom,
+  type TourGuide,
+  type TransportVehicle,
 } from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -57,6 +65,7 @@ export function InquiryDrawer({
   onGuestShareCreated,
   matchedGuestId,
   onOpenGuest,
+  onAssignmentSaved,
 }: {
   inquiry: AdminBooking | null;
   labels: Record<string, string>;
@@ -75,6 +84,7 @@ export function InquiryDrawer({
   onGuestShareCreated?: (id: string, token: string) => void;
   matchedGuestId?: string | null;
   onOpenGuest?: (guestId: string) => void;
+  onAssignmentSaved?: (booking: AdminBooking) => void;
 }) {
   const open = inquiry != null;
   const [hostNotes, setHostNotes] = useState("");
@@ -82,6 +92,14 @@ export function InquiryDrawer({
   const [thread, setThread] = useState<InquiryMessageAdmin[]>([]);
   const [reply, setReply] = useState("");
   const [threadBusy, setThreadBusy] = useState(false);
+  const [rooms, setRooms] = useState<StayRoom[]>([]);
+  const [guides, setGuides] = useState<TourGuide[]>([]);
+  const [vehicles, setVehicles] = useState<TransportVehicle[]>([]);
+  const [assignRoomId, setAssignRoomId] = useState("");
+  const [assignGuideId, setAssignGuideId] = useState("");
+  const [assignVehicleId, setAssignVehicleId] = useState("");
+  const [assignBusy, setAssignBusy] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -99,6 +117,58 @@ export function InquiryDrawer({
       .then(setThread)
       .catch(() => setThread([]));
   }, [inquiry?.id, inquiry?.hostItineraryNotes]);
+
+  useEffect(() => {
+    if (!inquiry?.id) return;
+    setAssignRoomId(inquiry.roomId ?? "");
+    setAssignGuideId(inquiry.guideId ?? "");
+    setAssignVehicleId(inquiry.vehicleId ?? "");
+    setAssignError(null);
+    const staySlug = staySlugFromSelection(inquiry.selection);
+    void Promise.all([
+      fetchAdminRooms(staySlug ?? undefined),
+      fetchAdminGuides(),
+      fetchAdminTransport(),
+    ])
+      .then(([r, g, v]) => {
+        setRooms(r);
+        setGuides(g);
+        setVehicles(v);
+      })
+      .catch(() => {
+        setRooms([]);
+        setGuides([]);
+        setVehicles([]);
+      });
+  }, [inquiry?.id, inquiry?.roomId, inquiry?.guideId, inquiry?.vehicleId, inquiry?.selection]);
+
+  function assignLabel(
+    id: string | null | undefined,
+    list: { id: string; name?: string; label?: string }[],
+  ) {
+    if (!id) return "—";
+    const hit = list.find((item) => item.id === id);
+    if (!hit) return id;
+    return hit.name ?? hit.label ?? id;
+  }
+
+  async function saveAssignment() {
+    if (!inquiry || readOnly) return;
+    setAssignBusy(true);
+    setAssignError(null);
+    try {
+      const updated = await updateBookingAssignment(inquiry.id, {
+        roomId: assignRoomId || null,
+        guideId: assignGuideId || null,
+        vehicleId: assignVehicleId || null,
+      });
+      onAssignmentSaved?.(updated);
+    } catch (err) {
+      setAssignError(err instanceof Error ? err.message : "Could not save assignment");
+    } finally {
+      setAssignBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (open) {
@@ -380,6 +450,80 @@ export function InquiryDrawer({
                   <p className="mt-2 text-xs text-[var(--jade-deep)]" role="status">
                     {shareNote}
                   </p>
+                ) : null}
+              </div>
+
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
+                <p className="admin-meta">Ops assignment</p>
+                <p className="mt-1 text-xs text-[var(--ink-soft)]">
+                  Current: room {assignLabel(inquiry.roomId, rooms)} · guide{" "}
+                  {assignLabel(inquiry.guideId, guides)} · vehicle{" "}
+                  {assignLabel(inquiry.vehicleId, vehicles)}
+                </p>
+                {assignError ? (
+                  <p className="admin-error-banner mt-2" role="alert">
+                    {assignError}
+                  </p>
+                ) : null}
+                <div className="mt-3 grid gap-2">
+                  <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                    Room
+                    <select
+                      value={assignRoomId}
+                      disabled={readOnly || assignBusy}
+                      onChange={(e) => setAssignRoomId(e.target.value)}
+                      className="admin-input mt-1 disabled:opacity-60"
+                    >
+                      <option value="">—</option>
+                      {rooms.map((room) => (
+                        <option key={room.id} value={room.id}>
+                          {room.name} · {room.staySlug}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                    Guide
+                    <select
+                      value={assignGuideId}
+                      disabled={readOnly || assignBusy}
+                      onChange={(e) => setAssignGuideId(e.target.value)}
+                      className="admin-input mt-1 disabled:opacity-60"
+                    >
+                      <option value="">—</option>
+                      {guides.map((guide) => (
+                        <option key={guide.id} value={guide.id}>
+                          {guide.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                    Vehicle
+                    <select
+                      value={assignVehicleId}
+                      disabled={readOnly || assignBusy}
+                      onChange={(e) => setAssignVehicleId(e.target.value)}
+                      className="admin-input mt-1 disabled:opacity-60"
+                    >
+                      <option value="">—</option>
+                      {vehicles.map((vehicle) => (
+                        <option key={vehicle.id} value={vehicle.id}>
+                          {vehicle.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {!readOnly ? (
+                  <button
+                    type="button"
+                    disabled={assignBusy || saving}
+                    className="admin-btn admin-btn-primary mt-3 w-full"
+                    onClick={() => void saveAssignment()}
+                  >
+                    {assignBusy ? adminCopy.loading : "Save assignment"}
+                  </button>
                 ) : null}
               </div>
 

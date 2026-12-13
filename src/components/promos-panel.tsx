@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   createAdminPromo,
   deleteAdminPromo,
@@ -27,6 +27,13 @@ export function PromosPanel({
   const [maxRedemptions, setMaxRedemptions] = useState(100);
   const [expiresAt, setExpiresAt] = useState("");
   const [note, setNote] = useState("");
+  const [activeFilter, setActiveFilter] = useState<"all" | "active" | "inactive">("all");
+
+  const filteredPromos = useMemo(() => {
+    if (activeFilter === "active") return promos.filter((row) => row.active);
+    if (activeFilter === "inactive") return promos.filter((row) => !row.active);
+    return promos;
+  }, [promos, activeFilter]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -81,13 +88,29 @@ export function PromosPanel({
             Guest account codes and watchlists for catalog items.
           </p>
         </div>
-        <button
-          type="button"
-          className="rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-medium"
-          onClick={() => void load()}
-        >
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Status
+            <select
+              value={activeFilter}
+              onChange={(e) =>
+                setActiveFilter(e.target.value as "all" | "active" | "inactive")
+              }
+              className="admin-input mt-1 min-w-[8rem]"
+            >
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="admin-btn admin-btn-ghost h-9 px-3 text-xs"
+            onClick={() => void load()}
+          >
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error ? (
@@ -162,19 +185,24 @@ export function PromosPanel({
             <tr>
               <th className="py-2 pr-3">Code</th>
               <th className="py-2 pr-3">Discount</th>
-              <th className="py-2 pr-3">Used</th>
+              <th className="py-2 pr-3">Uses (used / max)</th>
               <th className="py-2 pr-3">Active</th>
               <th className="py-2 pr-3">Expires</th>
               <th className="py-2">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {promos.map((row) => (
+            {filteredPromos.map((row) => (
               <tr key={row.id} className="border-t border-[var(--line)]">
                 <td className="py-2.5 pr-3 font-mono font-medium">{row.code}</td>
                 <td className="py-2.5 pr-3">${row.discountUsd}</td>
-                <td className="py-2.5 pr-3">
-                  {row.usedCount}/{row.maxRedemptions}
+                <td className="py-2.5 pr-3 tabular-nums">
+                  <span className="font-medium text-[var(--ink)]">{row.usedCount}</span>
+                  <span className="text-[var(--ink-soft)]"> / {row.maxRedemptions}</span>
+                  {row.maxRedemptions > 0 &&
+                  row.usedCount >= row.maxRedemptions ? (
+                    <span className="ml-1 text-xs text-amber-800">(limit)</span>
+                  ) : null}
                 </td>
                 <td className="py-2.5 pr-3">{row.active ? "Yes" : "No"}</td>
                 <td className="py-2.5 pr-3">{row.expiresAt?.slice(0, 10) || "—"}</td>
@@ -217,7 +245,7 @@ export function PromosPanel({
                 </td>
               </tr>
             ))}
-            {promos.length === 0 ? (
+            {filteredPromos.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-4 text-[var(--ink-soft)]">
                   No promo codes yet.

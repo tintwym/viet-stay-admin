@@ -1,15 +1,19 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   createAdminRoom,
   deleteAdminRoom,
   fetchAdminRooms,
+  homestaySlugsFromSelection,
   updateAdminRoom,
+  type AdminBooking,
   type Homestay,
   type StayRoom,
   type StayRoomRequest,
+  type TravelPackage,
 } from "@/lib/api";
+import { statusOf } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
 
 function emptyForm(staySlug: string): StayRoomRequest {
@@ -24,6 +28,7 @@ function emptyForm(staySlug: string): StayRoomRequest {
     inventoryCount: 1,
     status: "active",
     notes: "",
+    imageUrl: "",
   };
 }
 
@@ -39,15 +44,20 @@ function fromRow(row: StayRoom): StayRoomRequest {
     inventoryCount: row.inventoryCount,
     status: row.status,
     notes: row.notes ?? "",
+    imageUrl: row.imageUrl ?? "",
   };
 }
 
 export function RoomsPanel({
   stays,
+  bookings,
+  packages = [],
   readOnly = false,
   onChanged,
 }: {
   stays: Homestay[];
+  bookings?: AdminBooking[];
+  packages?: TravelPackage[];
   readOnly?: boolean;
   onChanged?: () => void;
 }) {
@@ -57,9 +67,30 @@ export function RoomsPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [filterSlug, setFilterSlug] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "active" | "inactive" | "maintenance"
+  >("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<StayRoomRequest>(() => emptyForm(defaultSlug));
   const [facilitiesText, setFacilitiesText] = useState("");
+
+  const confirmedCountByStaySlug = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!bookings?.length) return map;
+    for (const booking of bookings) {
+      if (statusOf(booking) !== "confirmed") continue;
+      const slugs = homestaySlugsFromSelection(booking.selection, packages);
+      for (const slug of slugs) {
+        map.set(slug, (map.get(slug) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [bookings, packages]);
+
+  const visibleRows = useMemo(() => {
+    if (filterStatus === "all") return rows;
+    return rows.filter((row) => row.status === filterStatus);
+  }, [rows, filterStatus]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,6 +131,7 @@ export function RoomsPanel({
     if (readOnly || !form.staySlug) return;
     setBusy(true);
     setError(null);
+    const trimmedImage = form.imageUrl?.trim();
     const payload: StayRoomRequest = {
       ...form,
       facilities: facilitiesText
@@ -107,6 +139,7 @@ export function RoomsPanel({
         .map((part) => part.trim())
         .filter(Boolean),
       notes: form.notes?.trim() || null,
+      imageUrl: trimmedImage || null,
     };
     try {
       if (editingId) await updateAdminRoom(editingId, payload);
@@ -130,21 +163,40 @@ export function RoomsPanel({
           </h2>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.roomsHint}</p>
         </div>
-        <label className="text-xs font-medium text-[var(--ink-soft)]">
-          Stay
-          <select
-            value={filterSlug}
-            onChange={(e) => setFilterSlug(e.target.value)}
-            className="mt-1 block min-w-[12rem] rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
-          >
-            <option value="all">All stays</option>
-            {stays.map((stay) => (
-              <option key={stay.slug} value={stay.slug}>
-                {stay.title.en}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap gap-3">
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Stay
+            <select
+              value={filterSlug}
+              onChange={(e) => setFilterSlug(e.target.value)}
+              className="admin-input mt-1 block min-w-[12rem]"
+            >
+              <option value="all">All stays</option>
+              {stays.map((stay) => (
+                <option key={stay.slug} value={stay.slug}>
+                  {stay.title.en}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Status
+            <select
+              value={filterStatus}
+              onChange={(e) =>
+                setFilterStatus(
+                  e.target.value as "all" | "active" | "inactive" | "maintenance",
+                )
+              }
+              className="admin-input mt-1 block min-w-[10rem]"
+            >
+              <option value="all">All statuses</option>
+              <option value="active">active</option>
+              <option value="inactive">inactive</option>
+              <option value="maintenance">maintenance</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       {error ? <p className="admin-error-banner mt-3" role="alert">{error}</p> : null}
@@ -160,66 +212,75 @@ export function RoomsPanel({
               <th className="px-2 py-2 font-medium">Price</th>
               <th className="px-2 py-2 font-medium">Qty</th>
               <th className="px-2 py-2 font-medium">Status</th>
+              <th className="px-2 py-2 font-medium">Stay demand</th>
               <th className="px-2 py-2 font-medium" />
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-b border-[var(--line)] last:border-b-0">
-                <td className="px-2 py-2 font-mono text-xs">{row.staySlug}</td>
-                <td className="px-2 py-2 font-medium text-[var(--jade-deep)]">{row.name}</td>
-                <td className="px-2 py-2 capitalize">{row.roomType}</td>
-                <td className="px-2 py-2">
-                  {row.capacityAdults}A
-                  {row.capacityChildren > 0 ? ` · ${row.capacityChildren}C` : ""}
-                </td>
-                <td className="px-2 py-2">${row.priceUsd}</td>
-                <td className="px-2 py-2">{row.inventoryCount}</td>
-                <td className="px-2 py-2 capitalize">{row.status}</td>
-                <td className="px-2 py-2 text-right">
-                  {!readOnly ? (
-                    <div className="flex justify-end gap-1">
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-ghost h-8 px-2 text-xs"
-                        onClick={() => startEdit(row)}
-                      >
-                        {adminCopy.edit}
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-ghost h-8 px-2 text-xs text-red-700"
-                        onClick={() => {
-                          if (!window.confirm(adminCopy.roomsDeleteConfirm(row.name))) return;
-                          void deleteAdminRoom(row.id)
-                            .then(async () => {
-                              await load();
-                              onChanged?.();
-                            })
-                            .catch((err: unknown) => {
-                              setError(
-                                err instanceof Error ? err.message : adminCopy.roomsDeleteFailed,
-                              );
-                            });
-                        }}
-                      >
-                        {adminCopy.remove}
-                      </button>
-                    </div>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-            {!loading && rows.length === 0 ? (
+            {visibleRows.map((row) => {
+              const confirmed = confirmedCountByStaySlug.get(row.staySlug) ?? 0;
+              return (
+                <tr key={row.id} className="border-b border-[var(--line)] last:border-b-0">
+                  <td className="px-2 py-2 font-mono text-xs">{row.staySlug}</td>
+                  <td className="px-2 py-2 font-medium text-[var(--jade-deep)]">{row.name}</td>
+                  <td className="px-2 py-2 capitalize">{row.roomType}</td>
+                  <td className="px-2 py-2">
+                    {row.capacityAdults}A
+                    {row.capacityChildren > 0 ? ` · ${row.capacityChildren}C` : ""}
+                  </td>
+                  <td className="px-2 py-2">${row.priceUsd}</td>
+                  <td className="px-2 py-2">{row.inventoryCount}</td>
+                  <td className="px-2 py-2 capitalize">{row.status}</td>
+                  <td className="px-2 py-2 text-xs text-[var(--ink-soft)]">
+                    {bookings
+                      ? `${confirmed} confirmed on stay`
+                      : "—"}
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    {!readOnly ? (
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-ghost h-8 px-2 text-xs"
+                          onClick={() => startEdit(row)}
+                        >
+                          {adminCopy.edit}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-ghost h-8 px-2 text-xs text-red-700"
+                          onClick={() => {
+                            if (!window.confirm(adminCopy.roomsDeleteConfirm(row.name))) return;
+                            void deleteAdminRoom(row.id)
+                              .then(async () => {
+                                await load();
+                                onChanged?.();
+                              })
+                              .catch((err: unknown) => {
+                                setError(
+                                  err instanceof Error ? err.message : adminCopy.roomsDeleteFailed,
+                                );
+                              });
+                          }}
+                        >
+                          {adminCopy.remove}
+                        </button>
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+            {!loading && visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
+                <td colSpan={9} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
                   {adminCopy.roomsEmpty}
                 </td>
               </tr>
             ) : null}
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
+                <td colSpan={9} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
                   {adminCopy.loading}
                 </td>
               </tr>
@@ -236,7 +297,7 @@ export function RoomsPanel({
               required
               value={form.staySlug}
               onChange={(e) => setForm((prev) => ({ ...prev, staySlug: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             >
               {stays.length === 0 ? <option value="">No stays</option> : null}
               {stays.map((stay) => (
@@ -252,7 +313,7 @@ export function RoomsPanel({
               required
               value={form.name}
               onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             />
           </label>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
@@ -260,7 +321,7 @@ export function RoomsPanel({
             <select
               value={form.roomType}
               onChange={(e) => setForm((prev) => ({ ...prev, roomType: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             >
               {["single", "double", "twin", "family", "dormitory", "other"].map((type) => (
                 <option key={type} value={type}>
@@ -274,7 +335,7 @@ export function RoomsPanel({
             <select
               value={form.status}
               onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             >
               {["active", "inactive", "maintenance"].map((status) => (
                 <option key={status} value={status}>
@@ -282,6 +343,17 @@ export function RoomsPanel({
                 </option>
               ))}
             </select>
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
+            Image URL
+            <input
+              type="url"
+              inputMode="url"
+              placeholder="https://…"
+              value={form.imageUrl ?? ""}
+              onChange={(e) => setForm((prev) => ({ ...prev, imageUrl: e.target.value }))}
+              className="admin-input mt-1 w-full"
+            />
           </label>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
             Adults
@@ -292,7 +364,7 @@ export function RoomsPanel({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, capacityAdults: Number(e.target.value) }))
               }
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             />
           </label>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
@@ -304,7 +376,7 @@ export function RoomsPanel({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, capacityChildren: Number(e.target.value) }))
               }
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             />
           </label>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
@@ -314,7 +386,7 @@ export function RoomsPanel({
               min={0}
               value={form.priceUsd}
               onChange={(e) => setForm((prev) => ({ ...prev, priceUsd: Number(e.target.value) }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             />
           </label>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
@@ -326,7 +398,7 @@ export function RoomsPanel({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, inventoryCount: Number(e.target.value) }))
               }
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             />
           </label>
           <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
@@ -334,7 +406,7 @@ export function RoomsPanel({
             <input
               value={facilitiesText}
               onChange={(e) => setFacilitiesText(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
               placeholder="AC, private bath, balcony"
             />
           </label>
@@ -343,7 +415,7 @@ export function RoomsPanel({
             <input
               value={form.notes ?? ""}
               onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              className="admin-input mt-1 w-full"
             />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">

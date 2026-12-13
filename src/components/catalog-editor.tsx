@@ -276,6 +276,8 @@ function emptyStay(slug = ""): Homestay {
     tags: [],
     hostNotes: emptyLocalized(),
     gettingHere: emptyLocalized(),
+    featured: false,
+    opsStatus: "active",
   };
 }
 
@@ -570,6 +572,31 @@ export function CatalogEditor({
                   value={stay.maxGuests}
                   onChange={(maxGuests) => setStay((prev) => ({ ...prev, maxGuests }))}
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex items-center gap-2 pt-6 text-xs font-medium text-[var(--ink-soft)]">
+                  <input
+                    type="checkbox"
+                    checked={stay.featured === true}
+                    onChange={(event) =>
+                      setStay((prev) => ({ ...prev, featured: event.target.checked }))
+                    }
+                  />
+                  Featured on site
+                </label>
+                <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                  Ops status
+                  <select
+                    className="admin-input mt-1"
+                    value={stay.opsStatus === "inactive" ? "inactive" : "active"}
+                    onChange={(event) =>
+                      setStay((prev) => ({ ...prev, opsStatus: event.target.value }))
+                    }
+                  >
+                    <option value="active">active</option>
+                    <option value="inactive">inactive</option>
+                  </select>
+                </label>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-medium text-[var(--ink-soft)]">
