@@ -5,30 +5,60 @@ import { NotificationCenter } from "@/components/notification-center";
 import type { AdminBooking } from "@/lib/api";
 import {
   BarChart3,
+  BedDouble,
+  Bus,
   CalendarRange,
+  Headphones,
+  Home,
   Inbox,
   LayoutDashboard,
   LogOut,
+  Package,
   RefreshCw,
+  Settings,
   Sparkles,
+  Star,
+  Ticket,
+  UserRound,
   Users,
+  Wallet,
 } from "lucide-react";
 
 export type DashboardSection =
   | "overview"
-  | "analytics"
-  | "inquiries"
-  | "plans"
   | "guests"
-  | "ops";
+  | "homestays"
+  | "rooms"
+  | "packages"
+  | "schedule"
+  | "guides"
+  | "transport"
+  | "inquiries"
+  | "finance"
+  | "reviews"
+  | "promotions"
+  | "support"
+  | "analytics"
+  | "plans"
+  | "settings";
 
 const SECTION_TITLE: Record<DashboardSection, string> = {
   overview: "Dashboard",
-  analytics: "Reports & Analytics",
-  inquiries: "Booking Management",
-  plans: "Trip Plans",
   guests: "Customer Management",
-  ops: "Catalog & Operations",
+  homestays: "Homestay Management",
+  rooms: "Room Management",
+  packages: "Trip Package Management",
+  schedule: "Trip Schedule Management",
+  guides: "Tour Guide Management",
+  transport: "Transportation Management",
+  inquiries: "Booking Management",
+  finance: "Payment & Finance",
+  reviews: "Reviews & Ratings",
+  promotions: "Promotion & Coupons",
+  support: "Customer Support",
+  analytics: "Reports & Analytics",
+  plans: "Trip Plans",
+  settings: "System Settings",
 };
 
 function roleLabel(role: string | null) {
@@ -63,26 +93,88 @@ export function DashboardShell({
     {
       id: "overview",
       label: "Dashboard",
-      icon: <LayoutDashboard className="size-4" aria-hidden />,
+      icon: <LayoutDashboard className="size-4 shrink-0" aria-hidden />,
     },
     {
-      id: "analytics",
-      label: "Reports",
-      icon: <BarChart3 className="size-4" aria-hidden />,
+      id: "guests",
+      label: "Customers",
+      icon: <Users className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "homestays",
+      label: "Homestays",
+      icon: <Home className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "rooms",
+      label: "Rooms",
+      icon: <BedDouble className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "packages",
+      label: "Packages",
+      icon: <Package className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "schedule",
+      label: "Schedule",
+      icon: <CalendarRange className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "guides",
+      label: "Tour Guides",
+      icon: <UserRound className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "transport",
+      label: "Transport",
+      icon: <Bus className="size-4 shrink-0" aria-hidden />,
     },
     {
       id: "inquiries",
       label: "Bookings",
-      icon: <Inbox className="size-4" aria-hidden />,
+      icon: <Inbox className="size-4 shrink-0" aria-hidden />,
       badge: unseenInquiryCount > 0 ? unseenInquiryCount : undefined,
     },
-    { id: "plans", label: "Trip Plans", icon: <Sparkles className="size-4" aria-hidden /> },
-    { id: "guests", label: "Customers", icon: <Users className="size-4" aria-hidden /> },
-    { id: "ops", label: "Catalog", icon: <CalendarRange className="size-4" aria-hidden /> },
+    {
+      id: "finance",
+      label: "Finance",
+      icon: <Wallet className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "reviews",
+      label: "Reviews",
+      icon: <Star className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "promotions",
+      label: "Promotions",
+      icon: <Ticket className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "support",
+      label: "Support",
+      icon: <Headphones className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "analytics",
+      label: "Reports",
+      icon: <BarChart3 className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "plans",
+      label: "Trip Plans",
+      icon: <Sparkles className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      icon: <Settings className="size-4 shrink-0" aria-hidden />,
+    },
   ];
 
   return (
-    <div className="grid min-h-screen min-w-[64rem] grid-cols-[15.75rem_minmax(0,1fr)]">
+    <div className="grid min-h-screen min-w-[64rem] grid-cols-[16.5rem_minmax(0,1fr)]">
       {refreshing ? (
         <div className="admin-refresh-bar" role="progressbar" aria-label="Refreshing data" />
       ) : null}
@@ -115,7 +207,10 @@ export function DashboardShell({
           </div>
         </div>
 
-        <nav className="relative flex flex-1 flex-col gap-1 px-3">
+        <nav
+          className="relative flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-2"
+          aria-label="Admin modules"
+        >
           {items.map((item) => {
             const active = section === item.id;
             return (
@@ -123,7 +218,7 @@ export function DashboardShell({
                 key={item.id}
                 type="button"
                 onClick={() => onSectionChange(item.id)}
-                className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                className={`relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
                   active
                     ? "admin-nav-active bg-white/14 font-medium text-white"
                     : "text-white/60 hover:bg-white/8 hover:text-white"
@@ -131,13 +226,13 @@ export function DashboardShell({
               >
                 {active ? (
                   <span
-                    className="absolute top-1/2 left-0 h-6 w-0.5 -translate-y-1/2 rounded-full bg-[var(--lantern)]"
+                    className="absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[var(--lantern)]"
                     aria-hidden
                   />
                 ) : null}
                 {item.icon}
-                <span className="flex items-center gap-2">
-                  {item.label}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{item.label}</span>
                   {item.badge != null ? (
                     <span className="rounded-full bg-[var(--lantern)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--jade-deep)] tabular-nums">
                       {item.badge > 99 ? "99+" : item.badge}

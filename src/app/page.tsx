@@ -13,6 +13,7 @@ import { InquiryTable } from "@/components/inquiry-table";
 import { KpiGrid } from "@/components/kpi-grid";
 import { LoginScreen } from "@/components/login-screen";
 import { OpsPanel } from "@/components/ops-panel";
+import { PromosPanel } from "@/components/promos-panel";
 import { PlansTable, type TripPlanRow } from "@/components/plans-table";
 import { statusOf } from "@/lib/format";
 import {
@@ -789,7 +790,15 @@ export default function AdminHomePage() {
               />
             ) : null}
 
-            {section === "ops" ? (
+            {section === "homestays" ||
+            section === "rooms" ||
+            section === "packages" ||
+            section === "schedule" ||
+            section === "guides" ||
+            section === "transport" ||
+            section === "finance" ||
+            section === "reviews" ||
+            section === "settings" ? (
               <div className="space-y-5">
                 <OpsPanel
                   blocks={blocks}
@@ -801,11 +810,51 @@ export default function AdminHomePage() {
                   stayReviews={stayReviews}
                   labels={labels}
                   readOnly={readOnly}
+                  focus={
+                    section === "homestays"
+                      ? "homestays"
+                      : section === "rooms"
+                        ? "rooms"
+                        : section === "packages"
+                          ? "packages"
+                          : section === "schedule"
+                            ? "schedule"
+                            : section === "guides"
+                              ? "guides"
+                              : section === "transport"
+                                ? "transport"
+                                : section === "finance"
+                                  ? "finance"
+                                  : section === "reviews"
+                                    ? "reviews"
+                                    : "admins"
+                  }
                   onChanged={() => setTick((n) => n + 1)}
                   onOpenInquiry={openInquiryById}
                 />
-                <AuditLogPanel entries={auditLog} />
+                {section === "settings" ? <AuditLogPanel entries={auditLog} /> : null}
               </div>
+            ) : null}
+
+            {section === "promotions" ? (
+              <PromosPanel readOnly={readOnly} onChanged={() => setTick((n) => n + 1)} />
+            ) : null}
+
+            {section === "support" ? (
+              <OpsPanel
+                blocks={blocks}
+                bookings={bookings}
+                tours={tours}
+                stays={stays}
+                packages={packages}
+                admins={admins}
+                stayReviews={stayReviews}
+                labels={labels}
+                readOnly={readOnly}
+                focus="support"
+                onChanged={() => setTick((n) => n + 1)}
+                onOpenInquiry={openInquiryById}
+              />
             ) : null}
           </div>
         )}

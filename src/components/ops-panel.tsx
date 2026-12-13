@@ -66,6 +66,31 @@ function duplicatePackageSlug(source: string, taken: Set<string>) {
   return candidate;
 }
 
+export type OpsFocus =
+  | "all"
+  | "calendar"
+  | "reviews"
+  | "departures"
+  | "schedule"
+  | "finance"
+  | "guides"
+  | "transport"
+  | "support"
+  | "rooms"
+  | "homestays"
+  | "packages"
+  | "tours"
+  | "admins"
+  | "promotions";
+
+function showOps(focus: OpsFocus, id: Exclude<OpsFocus, "all" | "schedule" | "promotions">) {
+  if (focus === "all") return true;
+  if (focus === "schedule") return id === "calendar" || id === "departures";
+  if (focus === "packages") return id === "packages" || id === "tours";
+  if (focus === "promotions") return false;
+  return focus === id;
+}
+
 export function OpsPanel({
   blocks,
   bookings,
@@ -76,6 +101,7 @@ export function OpsPanel({
   stayReviews,
   labels,
   readOnly = false,
+  focus = "all",
   onChanged,
   onOpenInquiry,
 }: {
@@ -88,6 +114,7 @@ export function OpsPanel({
   stayReviews: AdminStayReview[];
   labels: Record<string, string>;
   readOnly?: boolean;
+  focus?: OpsFocus;
   onChanged: () => void;
   onOpenInquiry?: (id: string) => void;
 }) {
@@ -394,21 +421,24 @@ export function OpsPanel({
     <div className="admin-rise space-y-6">
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
-      <nav
-        className="sticky top-[3.25rem] z-10 -mx-1 flex gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-2 py-2 backdrop-blur-md"
-        aria-label="Catalog and operations sections"
-      >
-        {opsNav.map((item) => (
-          <a
-            key={item.id}
-            href={`#${item.id}`}
-            className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-white hover:text-[var(--ink)]"
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
+      {focus === "all" ? (
+        <nav
+          className="sticky top-[3.25rem] z-10 -mx-1 flex gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-2 py-2 backdrop-blur-md"
+          aria-label="Catalog and operations sections"
+        >
+          {opsNav.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-white hover:text-[var(--ink)]"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
 
+      {showOps(focus, "calendar") ? (
       <section id="ops-calendar" className="admin-panel scroll-mt-28 p-5">
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           Calendar blocks
@@ -739,7 +769,9 @@ export function OpsPanel({
           ) : null}
         </ul>
       </section>
+      ) : null}
 
+      {showOps(focus, "reviews") ? (
       <div id="ops-reviews" className="scroll-mt-28">
         <ReviewsModerationPanel
           stays={stays}
@@ -748,36 +780,50 @@ export function OpsPanel({
           onChanged={onChanged}
         />
       </div>
+      ) : null}
 
+      {showOps(focus, "departures") ? (
       <div id="ops-departures" className="scroll-mt-28">
         <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
       </div>
+      ) : null}
 
+      {showOps(focus, "finance") ? (
       <div id="ops-finance" className="scroll-mt-28 space-y-5">
         <div id="ops-alerts" className="scroll-mt-28">
           <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
         </div>
         <ExpensesPanel readOnly={readOnly} onChanged={onChanged} />
-        <PromosPanel readOnly={readOnly} onChanged={onChanged} />
+        {focus === "all" ? <PromosPanel readOnly={readOnly} onChanged={onChanged} /> : null}
         <CreditsPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
+      ) : null}
 
+      {showOps(focus, "guides") ? (
       <div id="ops-guides" className="scroll-mt-28">
         <GuidesPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
+      ) : null}
 
+      {showOps(focus, "transport") ? (
       <div id="ops-transport" className="scroll-mt-28">
         <TransportPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
+      ) : null}
 
+      {showOps(focus, "support") ? (
       <div id="ops-support" className="scroll-mt-28">
         <SupportTicketsPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
+      ) : null}
 
+      {showOps(focus, "rooms") ? (
       <div id="ops-rooms" className="scroll-mt-28">
         <RoomsPanel stays={stays} readOnly={readOnly} onChanged={onChanged} />
       </div>
+      ) : null}
 
+      {showOps(focus, "homestays") ? (
       <section id="ops-homestays" className="admin-panel scroll-mt-28 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -811,7 +857,9 @@ export function OpsPanel({
           />
         </div>
       </section>
+      ) : null}
 
+      {showOps(focus, "packages") ? (
       <section id="ops-packages" className="admin-panel scroll-mt-28 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -859,7 +907,9 @@ export function OpsPanel({
           />
         </div>
       </section>
+      ) : null}
 
+      {showOps(focus, "tours") ? (
       <section id="ops-tours" className="admin-panel scroll-mt-28 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -893,7 +943,9 @@ export function OpsPanel({
           />
         </div>
       </section>
+      ) : null}
 
+      {showOps(focus, "admins") ? (
       <section id="ops-admins" className="admin-panel scroll-mt-28 p-5">
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           System Settings
@@ -958,6 +1010,7 @@ export function OpsPanel({
           ) : null}
         </ul>
       </section>
+      ) : null}
 
       {catalogDraft?.kind === "package" ? (
         <PackageEditor
