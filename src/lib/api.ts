@@ -951,3 +951,258 @@ export type AdminAuditEntry = {
 export function fetchAdminAuditLog(limit = 50) {
   return request<AdminAuditEntry[]>(`/api/admin/audit-log?limit=${limit}`);
 }
+
+export type StayRoom = {
+  id: string;
+  staySlug: string;
+  name: string;
+  roomType: string;
+  capacityAdults: number;
+  capacityChildren: number;
+  facilities: string[];
+  priceUsd: number;
+  inventoryCount: number;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type StayRoomRequest = {
+  staySlug: string;
+  name: string;
+  roomType: string;
+  capacityAdults: number;
+  capacityChildren: number;
+  facilities: string[];
+  priceUsd: number;
+  inventoryCount: number;
+  status: string;
+  notes?: string | null;
+};
+
+export type TourGuide = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  languages: string[];
+  specialization: string | null;
+  experienceYears: number | null;
+  dailyFeeUsd: number | null;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TourGuideRequest = {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  languages: string[];
+  specialization?: string | null;
+  experienceYears?: number | null;
+  dailyFeeUsd?: number | null;
+  status: string;
+  notes?: string | null;
+};
+
+export type TransportVehicle = {
+  id: string;
+  label: string;
+  vehicleType: string;
+  plateNumber: string | null;
+  model: string | null;
+  capacity: number;
+  driverName: string | null;
+  driverPhone: string | null;
+  transferPriceUsd: number | null;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TransportVehicleRequest = {
+  label: string;
+  vehicleType: string;
+  plateNumber?: string | null;
+  model?: string | null;
+  capacity: number;
+  driverName?: string | null;
+  driverPhone?: string | null;
+  transferPriceUsd?: number | null;
+  status: string;
+  notes?: string | null;
+};
+
+export type FinanceExpense = {
+  id: string;
+  category: string;
+  amountUsd: number;
+  description: string;
+  incurredOn: string;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FinanceExpenseRequest = {
+  category: string;
+  amountUsd: number;
+  description: string;
+  incurredOn: string;
+  status: string;
+  notes?: string | null;
+};
+
+export type SupportTicket = {
+  id: string;
+  subject: string;
+  guestName: string | null;
+  guestEmail: string | null;
+  bookingId: string | null;
+  category: string;
+  priority: string;
+  status: string;
+  body: string;
+  adminNotes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SupportTicketRequest = {
+  subject: string;
+  guestName?: string | null;
+  guestEmail?: string | null;
+  bookingId?: string | null;
+  category: string;
+  priority: string;
+  status: string;
+  body: string;
+  adminNotes?: string | null;
+};
+
+export function fetchAdminRooms(staySlug?: string) {
+  const q = staySlug ? `?staySlug=${encodeURIComponent(staySlug)}` : "";
+  return request<StayRoom[]>(`/api/admin/rooms${q}`);
+}
+
+export function createAdminRoom(payload: StayRoomRequest) {
+  return request<StayRoom>("/api/admin/rooms", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminRoom(id: string, payload: StayRoomRequest) {
+  return request<StayRoom>(`/api/admin/rooms/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminRoom(id: string) {
+  return request<{ ok: true }>(`/api/admin/rooms/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchAdminGuides() {
+  return request<TourGuide[]>("/api/admin/guides");
+}
+
+export function createAdminGuide(payload: TourGuideRequest) {
+  return request<TourGuide>("/api/admin/guides", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminGuide(id: string, payload: TourGuideRequest) {
+  return request<TourGuide>(`/api/admin/guides/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminGuide(id: string) {
+  return request<{ ok: true }>(`/api/admin/guides/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchAdminTransport() {
+  return request<TransportVehicle[]>("/api/admin/transport");
+}
+
+export function createAdminTransport(payload: TransportVehicleRequest) {
+  return request<TransportVehicle>("/api/admin/transport", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminTransport(id: string, payload: TransportVehicleRequest) {
+  return request<TransportVehicle>(`/api/admin/transport/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminTransport(id: string) {
+  return request<{ ok: true }>(`/api/admin/transport/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchAdminExpenses() {
+  return request<FinanceExpense[]>("/api/admin/expenses");
+}
+
+export function createAdminExpense(payload: FinanceExpenseRequest) {
+  return request<FinanceExpense>("/api/admin/expenses", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminExpense(id: string, payload: FinanceExpenseRequest) {
+  return request<FinanceExpense>(`/api/admin/expenses/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminExpense(id: string) {
+  return request<{ ok: true }>(`/api/admin/expenses/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchAdminSupportTickets(status?: string) {
+  const q = status ? `?status=${encodeURIComponent(status)}` : "";
+  return request<SupportTicket[]>(`/api/admin/support-tickets${q}`);
+}
+
+export function createAdminSupportTicket(payload: SupportTicketRequest) {
+  return request<SupportTicket>("/api/admin/support-tickets", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminSupportTicket(id: string, payload: SupportTicketRequest) {
+  return request<SupportTicket>(`/api/admin/support-tickets/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminSupportTicket(id: string) {
+  return request<{ ok: true }>(`/api/admin/support-tickets/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}

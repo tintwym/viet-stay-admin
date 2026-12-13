@@ -5,10 +5,15 @@ import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { CreditsPanel } from "@/components/credits-panel";
+import { ExpensesPanel } from "@/components/expenses-panel";
+import { GuidesPanel } from "@/components/guides-panel";
 import { PromosPanel } from "@/components/promos-panel";
 import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
+import { RoomsPanel } from "@/components/rooms-panel";
 import { PackageEditor } from "@/components/package-editor";
+import { SupportTicketsPanel } from "@/components/support-tickets-panel";
 import { TourDeparturesPanel } from "@/components/tour-departures-panel";
+import { TransportPanel } from "@/components/transport-panel";
 import {
   createAdminUser,
   createCalendarBlock,
@@ -371,11 +376,17 @@ export function OpsPanel({
   }
 
   const opsNav = [
+    { id: "ops-homestays", label: adminCopy.opsNavHomestays },
+    { id: "ops-rooms", label: adminCopy.opsNavRooms },
+    { id: "ops-packages", label: adminCopy.opsNavPackages },
+    { id: "ops-tours", label: adminCopy.opsNavTours },
+    { id: "ops-departures", label: adminCopy.opsNavDepartures },
+    { id: "ops-guides", label: adminCopy.opsNavGuides },
+    { id: "ops-transport", label: adminCopy.opsNavTransport },
     { id: "ops-calendar", label: adminCopy.opsNavCalendar },
     { id: "ops-reviews", label: adminCopy.opsNavReviews },
-    { id: "ops-departures", label: adminCopy.opsNavDepartures },
-    { id: "ops-alerts", label: adminCopy.opsNavAlerts },
-    { id: "ops-catalog", label: adminCopy.opsNavCatalog },
+    { id: "ops-finance", label: adminCopy.opsNavFinance },
+    { id: "ops-support", label: adminCopy.opsNavSupport },
     { id: "ops-admins", label: adminCopy.opsNavAdmins },
   ] as const;
 
@@ -385,7 +396,7 @@ export function OpsPanel({
 
       <nav
         className="sticky top-[3.25rem] z-10 -mx-1 flex gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-2 py-2 backdrop-blur-md"
-        aria-label="Catalog and ops sections"
+        aria-label="Catalog and operations sections"
       >
         {opsNav.map((item) => (
           <a
@@ -742,61 +753,51 @@ export function OpsPanel({
         <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
       </div>
 
-      <div id="ops-alerts" className="scroll-mt-28">
-        <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
+      <div id="ops-finance" className="scroll-mt-28 space-y-5">
+        <div id="ops-alerts" className="scroll-mt-28">
+          <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
+        </div>
+        <ExpensesPanel readOnly={readOnly} onChanged={onChanged} />
         <PromosPanel readOnly={readOnly} onChanged={onChanged} />
         <CreditsPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
 
-      <section id="ops-catalog" className="admin-panel scroll-mt-28 p-5">
+      <div id="ops-guides" className="scroll-mt-28">
+        <GuidesPanel readOnly={readOnly} onChanged={onChanged} />
+      </div>
+
+      <div id="ops-transport" className="scroll-mt-28">
+        <TransportPanel readOnly={readOnly} onChanged={onChanged} />
+      </div>
+
+      <div id="ops-support" className="scroll-mt-28">
+        <SupportTicketsPanel readOnly={readOnly} onChanged={onChanged} />
+      </div>
+
+      <div id="ops-rooms" className="scroll-mt-28">
+        <RoomsPanel stays={stays} readOnly={readOnly} onChanged={onChanged} />
+      </div>
+
+      <section id="ops-homestays" className="admin-panel scroll-mt-28 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-              Catalog
+              Homestay Management
             </h2>
             <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Create, edit, or clear DB overrides for tours, stays, and packages.
+              Create, edit, or clear DB overrides for Da Nang stays.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="admin-btn admin-btn-primary"
-              disabled={readOnly}
-              onClick={() => setCatalogDraft({ kind: "tour", item: null })}
-            >
-              Add tour
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-btn-ghost"
-              disabled={readOnly}
-              onClick={() => setCatalogDraft({ kind: "homestay", item: null })}
-            >
-              Add stay
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-btn-ghost"
-              disabled={readOnly}
-              onClick={() => setCatalogDraft({ kind: "package", item: null })}
-            >
-              Add package
-            </button>
-          </div>
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary"
+            disabled={readOnly}
+            onClick={() => setCatalogDraft({ kind: "homestay", item: null })}
+          >
+            Add stay
+          </button>
         </div>
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <CatalogList
-            readOnly={readOnly}
-            title="Tours"
-            rows={tours.map((tour) => ({
-              key: tour.slug,
-              label: tour.title.en,
-              meta: `$${tour.priceFromUsd} · ${tour.days}d`,
-              onEdit: () => setCatalogDraft({ kind: "tour", item: tour }),
-              onDelete: () => void removeCatalog("tour", tour.slug),
-            }))}
-          />
+        <div className="mt-4">
           <CatalogList
             readOnly={readOnly}
             title="Homestays"
@@ -809,7 +810,28 @@ export function OpsPanel({
             }))}
           />
         </div>
-        <div className="mt-6">
+      </section>
+
+      <section id="ops-packages" className="admin-panel scroll-mt-28 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+              Trip Package Management
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-soft)]">
+              Combo packages — stay + tour bundles guests can inquire about.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary"
+            disabled={readOnly}
+            onClick={() => setCatalogDraft({ kind: "package", item: null })}
+          >
+            Add package
+          </button>
+        </div>
+        <div className="mt-4">
           <CatalogList
             readOnly={readOnly}
             title="Packages"
@@ -838,10 +860,47 @@ export function OpsPanel({
         </div>
       </section>
 
+      <section id="ops-tours" className="admin-panel scroll-mt-28 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+              Tours
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-soft)]">
+              Guided routes across Vietnam — edit itineraries and pricing overrides.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary"
+            disabled={readOnly}
+            onClick={() => setCatalogDraft({ kind: "tour", item: null })}
+          >
+            Add tour
+          </button>
+        </div>
+        <div className="mt-4">
+          <CatalogList
+            readOnly={readOnly}
+            title="Tours"
+            rows={tours.map((tour) => ({
+              key: tour.slug,
+              label: tour.title.en,
+              meta: `$${tour.priceFromUsd} · ${tour.days}d`,
+              onEdit: () => setCatalogDraft({ kind: "tour", item: tour }),
+              onDelete: () => void removeCatalog("tour", tour.slug),
+            }))}
+          />
+        </div>
+      </section>
+
       <section id="ops-admins" className="admin-panel scroll-mt-28 p-5">
-          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-          Admin users
+        <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+          System Settings
         </h2>
+        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+          Admin user accounts, roles, and console access.
+        </p>
         <fieldset
           disabled={readOnly}
           title={readOnly ? adminCopy.viewerControlHint : undefined}

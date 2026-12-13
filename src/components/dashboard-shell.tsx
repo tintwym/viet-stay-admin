@@ -23,12 +23,12 @@ export type DashboardSection =
   | "ops";
 
 const SECTION_TITLE: Record<DashboardSection, string> = {
-  overview: "Overview",
-  analytics: "Analytics & reports",
-  inquiries: "Inquiries",
-  plans: "Trip plans",
-  guests: "Guests & points",
-  ops: "Catalog & ops",
+  overview: "Dashboard",
+  analytics: "Reports & Analytics",
+  inquiries: "Booking Management",
+  plans: "Trip Plans",
+  guests: "Customer Management",
+  ops: "Catalog & Operations",
 };
 
 function roleLabel(role: string | null) {
@@ -62,23 +62,23 @@ export function DashboardShell({
   const items: { id: DashboardSection; label: string; icon: ReactNode; badge?: number }[] = [
     {
       id: "overview",
-      label: "Overview",
+      label: "Dashboard",
       icon: <LayoutDashboard className="size-4" aria-hidden />,
     },
     {
       id: "analytics",
-      label: "Analytics",
+      label: "Reports",
       icon: <BarChart3 className="size-4" aria-hidden />,
     },
     {
       id: "inquiries",
-      label: "Inquiries",
+      label: "Bookings",
       icon: <Inbox className="size-4" aria-hidden />,
       badge: unseenInquiryCount > 0 ? unseenInquiryCount : undefined,
     },
-    { id: "plans", label: "Trip plans", icon: <Sparkles className="size-4" aria-hidden /> },
-    { id: "guests", label: "Guests", icon: <Users className="size-4" aria-hidden /> },
-    { id: "ops", label: "Ops", icon: <CalendarRange className="size-4" aria-hidden /> },
+    { id: "plans", label: "Trip Plans", icon: <Sparkles className="size-4" aria-hidden /> },
+    { id: "guests", label: "Customers", icon: <Users className="size-4" aria-hidden /> },
+    { id: "ops", label: "Catalog", icon: <CalendarRange className="size-4" aria-hidden /> },
   ];
 
   return (
@@ -110,7 +110,7 @@ export function DashboardShell({
               An Việt
             </p>
             <p className="mt-1 text-[10px] tracking-[0.18em] text-white/50 uppercase">
-              Host console
+              Admin Panel
             </p>
           </div>
         </div>

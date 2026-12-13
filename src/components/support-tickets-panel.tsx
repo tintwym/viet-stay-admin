@@ -1,0 +1,337 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  createAdminSupportTicket,
+  deleteAdminSupportTicket,
+  fetchAdminSupportTickets,
+  updateAdminSupportTicket,
+  type SupportTicket,
+  type SupportTicketRequest,
+} from "@/lib/api";
+import { adminCopy } from "@/lib/ui-copy";
+
+function emptyForm(): SupportTicketRequest {
+  return {
+    subject: "",
+    guestName: "",
+    guestEmail: "",
+    bookingId: "",
+    category: "general",
+    priority: "normal",
+    status: "open",
+    body: "",
+    adminNotes: "",
+  };
+}
+
+function fromRow(row: SupportTicket): SupportTicketRequest {
+  return {
+    subject: row.subject,
+    guestName: row.guestName ?? "",
+    guestEmail: row.guestEmail ?? "",
+    bookingId: row.bookingId ?? "",
+    category: row.category,
+    priority: row.priority,
+    status: row.status,
+    body: row.body,
+    adminNotes: row.adminNotes ?? "",
+  };
+}
+
+export function SupportTicketsPanel({
+  readOnly = false,
+  onChanged,
+}: {
+  readOnly?: boolean;
+  onChanged?: () => void;
+}) {
+  const [rows, setRows] = useState<SupportTicket[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<SupportTicketRequest>(emptyForm);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setRows(
+        await fetchAdminSupportTickets(statusFilter === "all" ? undefined : statusFilter),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : adminCopy.supportLoadFailed);
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function startEdit(row: SupportTicket) {
+    setEditingId(row.id);
+    setForm(fromRow(row));
+  }
+
+  function resetForm() {
+    setEditingId(null);
+    setForm(emptyForm());
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (readOnly) return;
+    setBusy(true);
+    setError(null);
+    const payload: SupportTicketRequest = {
+      ...form,
+      guestName: form.guestName?.trim() || null,
+      guestEmail: form.guestEmail?.trim() || null,
+      bookingId: form.bookingId?.trim() || null,
+      adminNotes: form.adminNotes?.trim() || null,
+      subject: form.subject.trim(),
+      body: form.body.trim(),
+    };
+    try {
+      if (editingId) await updateAdminSupportTicket(editingId, payload);
+      else await createAdminSupportTicket(payload);
+      resetForm();
+      await load();
+      onChanged?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : adminCopy.supportSaveFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="admin-panel p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+            {adminCopy.supportTitle}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.supportHint}</p>
+        </div>
+        <label className="text-xs font-medium text-[var(--ink-soft)]">
+          Status
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="mt-1 block min-w-[10rem] rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
+          >
+            <option value="all">All</option>
+            {["open", "in_progress", "resolved", "closed"].map((status) => (
+              <option key={status} value={status}>
+                {status.replaceAll("_", " ")}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error ? <p className="admin-error-banner mt-3" role="alert">{error}</p> : null}
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="min-w-full text-left text-sm">
+          <thead className="border-b border-[var(--line)] text-[11px] tracking-[0.08em] text-[var(--ink-soft)] uppercase">
+            <tr>
+              <th className="px-2 py-2 font-medium">Subject</th>
+              <th className="px-2 py-2 font-medium">Guest</th>
+              <th className="px-2 py-2 font-medium">Category</th>
+              <th className="px-2 py-2 font-medium">Priority</th>
+              <th className="px-2 py-2 font-medium">Status</th>
+              <th className="px-2 py-2 font-medium" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b border-[var(--line)] last:border-b-0">
+                <td className="max-w-[14rem] px-2 py-2">
+                  <span className="line-clamp-2 font-medium text-[var(--jade-deep)]">
+                    {row.subject}
+                  </span>
+                  {row.bookingId ? (
+                    <span className="mt-0.5 block font-mono text-[10px] text-[var(--ink-soft)]">
+                      {row.bookingId}
+                    </span>
+                  ) : null}
+                </td>
+                <td className="px-2 py-2 text-xs">
+                  <span className="block">{row.guestName || "—"}</span>
+                  <span className="text-[var(--ink-soft)]">{row.guestEmail || ""}</span>
+                </td>
+                <td className="px-2 py-2 capitalize">{row.category}</td>
+                <td className="px-2 py-2 capitalize">{row.priority}</td>
+                <td className="px-2 py-2 capitalize">{row.status.replaceAll("_", " ")}</td>
+                <td className="px-2 py-2 text-right">
+                  {!readOnly ? (
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-ghost h-8 px-2 text-xs"
+                        onClick={() => startEdit(row)}
+                      >
+                        {adminCopy.edit}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-ghost h-8 px-2 text-xs text-red-700"
+                        onClick={() => {
+                          if (!window.confirm(adminCopy.supportDeleteConfirm(row.subject))) return;
+                          void deleteAdminSupportTicket(row.id)
+                            .then(async () => {
+                              await load();
+                              onChanged?.();
+                            })
+                            .catch((err: unknown) => {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : adminCopy.supportDeleteFailed,
+                              );
+                            });
+                        }}
+                      >
+                        {adminCopy.remove}
+                      </button>
+                    </div>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+            {!loading && rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-2 py-6 text-center text-sm text-[var(--ink-soft)]">
+                  {adminCopy.supportEmpty}
+                </td>
+              </tr>
+            ) : null}
+            {loading ? (
+              <tr>
+                <td colSpan={6} className="px-2 py-4 text-center text-sm text-[var(--ink-soft)]">
+                  {adminCopy.loading}
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+
+      {!readOnly ? (
+        <form onSubmit={onSubmit} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
+            Subject
+            <input
+              required
+              value={form.subject}
+              onChange={(e) => setForm((prev) => ({ ...prev, subject: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Category
+            <select
+              value={form.category}
+              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            >
+              {["booking", "payment", "account", "general"].map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Priority
+            <select
+              value={form.priority}
+              onChange={(e) => setForm((prev) => ({ ...prev, priority: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            >
+              {["low", "normal", "high"].map((priority) => (
+                <option key={priority} value={priority}>
+                  {priority}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Status
+            <select
+              value={form.status}
+              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            >
+              {["open", "in_progress", "resolved", "closed"].map((status) => (
+                <option key={status} value={status}>
+                  {status.replaceAll("_", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Guest name
+            <input
+              value={form.guestName ?? ""}
+              onChange={(e) => setForm((prev) => ({ ...prev, guestName: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Guest email
+            <input
+              type="email"
+              value={form.guestEmail ?? ""}
+              onChange={(e) => setForm((prev) => ({ ...prev, guestEmail: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)]">
+            Booking ID
+            <input
+              value={form.bookingId ?? ""}
+              onChange={(e) => setForm((prev) => ({ ...prev, bookingId: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              placeholder="bk_…"
+            />
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2 lg:col-span-4">
+            Message
+            <textarea
+              required
+              rows={3}
+              value={form.body}
+              onChange={(e) => setForm((prev) => ({ ...prev, body: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2 lg:col-span-4">
+            Admin notes
+            <input
+              value={form.adminNotes ?? ""}
+              onChange={(e) => setForm((prev) => ({ ...prev, adminNotes: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+            <button type="submit" disabled={busy} className="admin-btn admin-btn-primary">
+              {editingId ? adminCopy.supportSave : adminCopy.supportAdd}
+            </button>
+            {editingId ? (
+              <button type="button" className="admin-btn admin-btn-ghost" onClick={resetForm}>
+                {adminCopy.cancelEdit}
+              </button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
+    </section>
+  );
+}

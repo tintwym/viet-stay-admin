@@ -638,6 +638,14 @@ export default function AdminHomePage() {
 
             {section === "inquiries" ? (
               <section className="admin-rise space-y-3">
+                <div>
+                  <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
+                    Booking Management
+                  </h2>
+                  <p className="text-sm text-[var(--ink-soft)]">
+                    {adminCopy.bookingsSectionHint}
+                  </p>
+                </div>
                 <div className="sticky top-[3.25rem] z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-3 py-3 backdrop-blur-md">
                   <div className="flex flex-wrap gap-1.5">
                     {(["new", "replied", "confirmed", "closed", "canceled", "all"] as const).map((key) => (
