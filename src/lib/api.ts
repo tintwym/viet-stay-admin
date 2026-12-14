@@ -623,12 +623,49 @@ export function createBookingGuestShare(id: string) {
   );
 }
 
+const CANONICAL_GUEST_SITE_URL = "https://viet-stay.vercel.app";
+const RETIRED_GUEST_HOSTS = new Set([
+  "viet-stay-frontend.vercel.app",
+  "www.viet-stay-frontend.vercel.app",
+]);
+
+function normalizeGuestOrigin(value: string) {
+  const trimmed = value.trim().replace(/\/$/, "");
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function guestHostOf(origin: string) {
+  try {
+    return new URL(origin).host.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/** Guest site for quote/plan links. Never emit retired frontend host or prod localhost. */
 export function getGuestSiteUrl() {
-  const raw =
-    process.env.NEXT_PUBLIC_GUEST_SITE_URL?.replace(/\/$/, "") ??
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
-    "http://localhost:3847";
-  return raw;
+  const explicit =
+    process.env.NEXT_PUBLIC_GUEST_SITE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    "";
+  if (explicit) {
+    const origin = normalizeGuestOrigin(explicit);
+    const host = guestHostOf(origin);
+    if (RETIRED_GUEST_HOSTS.has(host)) return CANONICAL_GUEST_SITE_URL;
+    if (host === "localhost" || host === "127.0.0.1") {
+      // Vercel builds sometimes omit GUEST_SITE_URL — avoid baking localhost into share links.
+      if (process.env.VERCEL || process.env.NODE_ENV === "production") {
+        return CANONICAL_GUEST_SITE_URL;
+      }
+    }
+    return origin;
+  }
+  if (process.env.NODE_ENV === "development" && !process.env.VERCEL) {
+    return "http://localhost:3847";
+  }
+  return CANONICAL_GUEST_SITE_URL;
 }
 
 export function deleteBooking(id: string) {
