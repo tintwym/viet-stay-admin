@@ -233,6 +233,9 @@ async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
+  if (!retried && isRenderHostedApi()) {
+    await ensureApiAwake(init?.signal ?? undefined);
+  }
   try {
     return await requestOnce<T>(path, init);
   } catch (err) {
@@ -694,6 +697,7 @@ export function fetchAdminHealth() {
     tripPlans: number;
     aiConfigured: boolean;
     database: boolean;
+    databaseConfigured?: boolean;
   }>("/api/health");
 }
 

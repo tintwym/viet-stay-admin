@@ -23,7 +23,7 @@ import {
   fetchAdminTransport,
   getGuestSiteUrl,
   postAdminBookingMessage,
-  staySlugFromSelection,
+  primaryStaySlugFromSelection,
   updateBookingAssignment,
   type AdminBooking,
   type BookingStatus,
@@ -32,6 +32,7 @@ import {
   type StayRoom,
   type TourGuide,
   type TransportVehicle,
+  type TravelPackage,
 } from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -56,6 +57,7 @@ function notesPayload(notes: string) {
 export function InquiryDrawer({
   inquiry,
   labels,
+  packages = [],
   readOnly = false,
   saving,
   deleting,
@@ -69,6 +71,7 @@ export function InquiryDrawer({
 }: {
   inquiry: AdminBooking | null;
   labels: Record<string, string>;
+  packages?: TravelPackage[];
   readOnly?: boolean;
   saving: boolean;
   deleting?: boolean;
@@ -92,6 +95,7 @@ export function InquiryDrawer({
   const [thread, setThread] = useState<InquiryMessageAdmin[]>([]);
   const [reply, setReply] = useState("");
   const [threadBusy, setThreadBusy] = useState(false);
+  const [threadError, setThreadError] = useState<string | null>(null);
   const [rooms, setRooms] = useState<StayRoom[]>([]);
   const [guides, setGuides] = useState<TourGuide[]>([]);
   const [vehicles, setVehicles] = useState<TransportVehicle[]>([]);
@@ -112,10 +116,14 @@ export function InquiryDrawer({
     setShareNote(null);
     setReply("");
     setThread([]);
+    setThreadError(null);
     if (!inquiry?.id) return;
     void fetchAdminBookingMessages(inquiry.id)
       .then(setThread)
-      .catch(() => setThread([]));
+      .catch((err: unknown) => {
+        setThread([]);
+        setThreadError(err instanceof Error ? err.message : "Could not load thread");
+      });
   }, [inquiry?.id, inquiry?.hostItineraryNotes]);
 
   useEffect(() => {
@@ -124,7 +132,7 @@ export function InquiryDrawer({
     setAssignGuideId(inquiry.guideId ?? "");
     setAssignVehicleId(inquiry.vehicleId ?? "");
     setAssignError(null);
-    const staySlug = staySlugFromSelection(inquiry.selection);
+    const staySlug = primaryStaySlugFromSelection(inquiry.selection, packages);
     void Promise.all([
       fetchAdminRooms(staySlug ?? undefined),
       fetchAdminGuides(),
@@ -140,7 +148,7 @@ export function InquiryDrawer({
         setGuides([]);
         setVehicles([]);
       });
-  }, [inquiry?.id, inquiry?.roomId, inquiry?.guideId, inquiry?.vehicleId, inquiry?.selection]);
+  }, [inquiry?.id, inquiry?.roomId, inquiry?.guideId, inquiry?.vehicleId, inquiry?.selection, packages]);
 
   function assignLabel(
     id: string | null | undefined,
@@ -657,6 +665,11 @@ export function InquiryDrawer({
                     ))
                   )}
                 </ul>
+                {threadError ? (
+                  <p className="admin-error-banner mt-2" role="alert">
+                    {threadError}
+                  </p>
+                ) : null}
                 {!readOnly ? (
                   <div className="mt-3 space-y-2">
                     <textarea
@@ -673,13 +686,18 @@ export function InquiryDrawer({
                       onClick={() => {
                         if (!inquiry) return;
                         setThreadBusy(true);
+                        setThreadError(null);
                         void postAdminBookingMessage(inquiry.id, reply.trim())
                           .then(() => fetchAdminBookingMessages(inquiry.id))
                           .then((next) => {
                             setThread(next);
                             setReply("");
                           })
-                          .catch(() => undefined)
+                          .catch((err: unknown) => {
+                            setThreadError(
+                              err instanceof Error ? err.message : "Could not send reply",
+                            );
+                          })
                           .finally(() => setThreadBusy(false));
                       }}
                     >

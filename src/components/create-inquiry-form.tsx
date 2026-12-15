@@ -7,11 +7,12 @@ import {
   fetchAdminGuides,
   fetchAdminRooms,
   fetchAdminTransport,
-  staySlugFromSelection,
+  primaryStaySlugFromSelection,
   type AdminBooking,
   type StayRoom,
   type TourGuide,
   type TransportVehicle,
+  type TravelPackage,
 } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
 
@@ -20,10 +21,12 @@ const INTERESTS = ["tour", "homestay", "both", "package"] as const;
 export function CreateInquiryForm({
   readOnly = false,
   labels,
+  packages = [],
   onCreated,
 }: {
   readOnly?: boolean;
   labels?: Record<string, string>;
+  packages?: TravelPackage[];
   onCreated: (booking: AdminBooking) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -52,7 +55,7 @@ export function CreateInquiryForm({
   }, [labels]);
 
   function loadOpsResources(nextSelection: string) {
-    const staySlug = staySlugFromSelection(nextSelection || null);
+    const staySlug = primaryStaySlugFromSelection(nextSelection || null, packages);
     void Promise.all([
       fetchAdminRooms(staySlug ?? undefined),
       fetchAdminGuides(),

@@ -6,13 +6,14 @@ import {
   Bus,
   Home,
   Inbox,
+  Map,
   Package,
   Ticket,
   UserRound,
   Users,
   Wallet,
 } from "lucide-react";
-import { fetchAdminOverview, type AdminOverview } from "@/lib/api";
+import { fetchAdminHealth, fetchAdminOverview, type AdminOverview } from "@/lib/api";
 import type { DashboardSection } from "@/components/dashboard-shell";
 
 export function DashboardOverview({
@@ -22,6 +23,7 @@ export function DashboardOverview({
 }) {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dbWarning, setDbWarning] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +33,22 @@ export function DashboardOverview({
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : "Could not load overview");
+      });
+    fetchAdminHealth()
+      .then((health) => {
+        if (!active) return;
+        if (!health.database) {
+          setDbWarning(
+            health.databaseConfigured
+              ? "Database URL is set but Neon is not ready — bookings may stay in memory only."
+              : "DATABASE_URL missing on Render — bookings will not persist to Neon.",
+          );
+        } else {
+          setDbWarning(null);
+        }
+      })
+      .catch(() => {
+        /* health is optional for the overview strip */
       });
     return () => {
       active = false;
@@ -56,6 +74,12 @@ export function DashboardOverview({
           value: data.rooms,
           icon: BedDouble,
           section: "rooms" as const,
+        },
+        {
+          label: "Tours",
+          value: data.tours,
+          icon: Map,
+          section: "packages" as const,
         },
         {
           label: "Packages",
@@ -143,6 +167,11 @@ export function DashboardOverview({
         {error ? (
           <p className="admin-error-banner mt-4" role="alert">
             {error}
+          </p>
+        ) : null}
+        {dbWarning ? (
+          <p className="admin-error-banner mt-4" role="alert">
+            {dbWarning}
           </p>
         ) : null}
 

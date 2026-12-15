@@ -658,6 +658,7 @@ export default function AdminHomePage() {
                 <CreateInquiryForm
                   readOnly={readOnly}
                   labels={labels}
+                  packages={packages}
                   onCreated={(booking) => {
                     setBookings((prev) => [booking, ...prev]);
                     setSelectedId(booking.id);
@@ -758,7 +759,7 @@ export default function AdminHomePage() {
                   labels={labels}
                   selectedId={selectedId}
                   selectedIds={selectedInquiryIds}
-                  selectable
+                  selectable={!readOnly}
                   onSelect={selectInquiry}
                   onToggleSelect={toggleInquirySelect}
                   onToggleSelectAll={toggleInquirySelectAll}
@@ -885,6 +886,7 @@ export default function AdminHomePage() {
       <InquiryDrawer
         inquiry={selected}
         labels={labels}
+        packages={packages}
         readOnly={readOnly}
         saving={savingId === selected?.id}
         deleting={deletingId === selected?.id}
