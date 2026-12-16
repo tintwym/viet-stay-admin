@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BedDouble,
   Bus,
@@ -13,13 +13,17 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { DonutPieChart } from "@/components/admin-charts";
 import { fetchAdminHealth, fetchAdminOverview, type AdminOverview } from "@/lib/api";
 import type { DashboardSection } from "@/components/dashboard-shell";
 
 export function DashboardOverview({
   onNavigate,
+  refreshKey = 0,
 }: {
   onNavigate: (section: DashboardSection) => void;
+  /** Bump when shell Refresh runs so overview refetches. */
+  refreshKey?: number;
 }) {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +57,7 @@ export function DashboardOverview({
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   const cards = data
     ? [
@@ -92,6 +96,7 @@ export function DashboardOverview({
           value: data.inquiriesOpen,
           icon: Inbox,
           section: "inquiries" as const,
+          hint: `${data.inquiriesAll} total`,
         },
         {
           label: "Confirmed",
@@ -126,6 +131,40 @@ export function DashboardOverview({
         },
       ]
     : [];
+
+  const bookingMix = useMemo(() => {
+    if (!data) return [];
+    const other = Math.max(
+      0,
+      data.inquiriesAll - data.inquiriesOpen - data.inquiriesConfirmed,
+    );
+    return [
+      { label: "Open", value: data.inquiriesOpen, color: "var(--lantern)" },
+      { label: "Confirmed", value: data.inquiriesConfirmed, color: "var(--jade)" },
+      {
+        label: "Closed / other",
+        value: other,
+        color: "color-mix(in oklab, var(--ink-soft) 55%, white)",
+      },
+    ].filter((item) => item.value > 0);
+  }, [data]);
+
+  const opsMix = useMemo(() => {
+    if (!data) return [];
+    return [
+      { label: "Guides active", value: data.guidesActive, color: "var(--jade)" },
+      {
+        label: "Vehicles ready",
+        value: data.vehiclesAvailable,
+        color: "var(--lagoon)",
+      },
+      {
+        label: "Open tickets",
+        value: data.ticketsOpen,
+        color: "var(--lantern)",
+      },
+    ].filter((item) => item.value > 0);
+  }, [data]);
 
   return (
     <div className="space-y-5">
@@ -175,7 +214,7 @@ export function DashboardOverview({
           </p>
         ) : null}
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
           {cards.map((card) => {
             const Icon = card.icon;
             return (
@@ -201,7 +240,7 @@ export function DashboardOverview({
             );
           })}
           {!data && !error
-            ? Array.from({ length: 5 }).map((_, i) => (
+            ? Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
                   className="h-24 animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--mist)]/40"
@@ -210,6 +249,33 @@ export function DashboardOverview({
             : null}
         </div>
       </section>
+
+      {data ? (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="admin-panel p-5">
+            <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
+              Booking mix
+            </h3>
+            <p className="mt-1 text-sm text-[var(--ink-soft)]">
+              Open vs confirmed vs closed from live overview counts.
+            </p>
+            <div className="mt-4">
+              <DonutPieChart items={bookingMix} emptyLabel="No bookings yet." />
+            </div>
+          </section>
+          <section className="admin-panel p-5">
+            <h3 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
+              Ops pulse
+            </h3>
+            <p className="mt-1 text-sm text-[var(--ink-soft)]">
+              Guides, transport, and open support tickets.
+            </p>
+            <div className="mt-4">
+              <DonutPieChart items={opsMix} emptyLabel="No ops activity yet." />
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

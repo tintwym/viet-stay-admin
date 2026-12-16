@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NotificationCenter } from "@/components/notification-center";
-import type { AdminBooking } from "@/lib/api";
+import { fetchAdminOverview, type AdminBooking } from "@/lib/api";
 import {
   BarChart3,
   BedDouble,
@@ -14,6 +14,8 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Settings,
   Sparkles,
@@ -61,6 +63,8 @@ const SECTION_TITLE: Record<DashboardSection, string> = {
   settings: "System Settings",
 };
 
+const SIDEBAR_COLLAPSE_KEY = "anviet_admin_sidebar_collapsed_v1";
+
 function roleLabel(role: string | null) {
   if (!role) return "Host";
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -75,6 +79,7 @@ export function DashboardShell({
   session,
   bookings = [],
   unseenInquiryCount = 0,
+  openSupportCount,
   onOpenInquiry,
   children,
 }: {
@@ -86,9 +91,53 @@ export function DashboardShell({
   session?: { email: string | null; role: string | null };
   bookings?: AdminBooking[];
   unseenInquiryCount?: number;
+  /** Optional; when omitted, shell loads overview once for the support badge. */
+  openSupportCount?: number;
   onOpenInquiry?: (id: string) => void;
   children: ReactNode;
 }) {
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [supportOpen, setSupportOpen] = useState(0);
+  const [tooltip, setTooltip] = useState<{ label: string; top: number } | null>(null);
+
+  useEffect(() => {
+    if (typeof openSupportCount === "number") {
+      setSupportOpen(openSupportCount);
+      return;
+    }
+    let active = true;
+    fetchAdminOverview()
+      .then((row) => {
+        if (active) setSupportOpen(row.ticketsOpen);
+      })
+      .catch(() => {
+        /* badge is optional */
+      });
+    return () => {
+      active = false;
+    };
+  }, [openSupportCount, refreshing]);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSE_KEY, String(next));
+      } catch {
+        /* ignore */
+      }
+      setTooltip(null);
+      return next;
+    });
+  }
+
   const items: { id: DashboardSection; label: string; icon: ReactNode; badge?: number }[] = [
     {
       id: "overview",
@@ -155,6 +204,7 @@ export function DashboardShell({
       id: "support",
       label: "Support",
       icon: <Headphones className="size-4 shrink-0" aria-hidden />,
+      badge: supportOpen > 0 ? supportOpen : undefined,
     },
     {
       id: "analytics",
@@ -174,7 +224,13 @@ export function DashboardShell({
   ];
 
   return (
-    <div className="grid min-h-screen min-w-[64rem] grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div
+      className={`grid min-h-screen min-w-[64rem] transition-[grid-template-columns] duration-200 ${
+        collapsed
+          ? "grid-cols-[4.5rem_minmax(0,1fr)]"
+          : "grid-cols-[16.5rem_minmax(0,1fr)]"
+      }`}
+    >
       {refreshing ? (
         <div className="admin-refresh-bar" role="progressbar" aria-label="Refreshing data" />
       ) : null}
@@ -188,7 +244,9 @@ export function DashboardShell({
           aria-hidden
         />
 
-        <div className="relative flex items-center gap-3 px-5 py-5">
+        <div
+          className={`relative flex items-center gap-3 py-5 ${collapsed ? "justify-center px-2" : "px-5"}`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/mark-on-dark.png"
@@ -197,18 +255,40 @@ export function DashboardShell({
             height={40}
             className="object-contain"
           />
-          <div>
-            <p className="font-[family-name:var(--font-display),serif] text-[1.65rem] leading-none tracking-tight">
-              An Việt
-            </p>
-            <p className="mt-1 text-[10px] tracking-[0.18em] text-white/50 uppercase">
-              Admin Panel
-            </p>
-          </div>
+          {!collapsed ? (
+            <div>
+              <p className="font-[family-name:var(--font-display),serif] text-[1.65rem] leading-none tracking-tight">
+                An Việt
+              </p>
+              <p className="mt-1 text-[10px] tracking-[0.18em] text-white/50 uppercase">
+                Admin Panel
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        <div className={`relative px-2 pb-2 ${collapsed ? "flex justify-center" : "px-3"}`}>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-lg border border-white/12 text-xs text-white/70 hover:bg-white/8 hover:text-white"
+            aria-pressed={collapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-3.5" aria-hidden />
+            ) : (
+              <>
+                <PanelLeftClose className="size-3.5" aria-hidden />
+                Collapse
+              </>
+            )}
+          </button>
         </div>
 
         <nav
-          className="relative flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-2"
+          className={`relative flex flex-1 flex-col gap-0.5 overflow-y-auto pb-2 ${collapsed ? "px-2" : "px-3"}`}
           aria-label="Admin modules"
         >
           {items.map((item) => {
@@ -218,11 +298,23 @@ export function DashboardShell({
                 key={item.id}
                 type="button"
                 onClick={() => onSectionChange(item.id)}
-                className={`relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
+                onMouseEnter={(e) => {
+                  if (!collapsed) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setTooltip({ label: item.label, top: rect.top + rect.height / 2 });
+                }}
+                onMouseLeave={() => setTooltip(null)}
+                className={`relative flex items-center rounded-xl text-[13px] transition ${
+                  collapsed ? "justify-center px-0 py-2.5" : "gap-2.5 px-3 py-2"
+                } ${
                   active
                     ? "admin-nav-active bg-white/14 font-medium text-white"
                     : "text-white/60 hover:bg-white/8 hover:text-white"
                 }`}
+                aria-label={
+                  item.badge != null ? `${item.label}, ${item.badge} open` : item.label
+                }
+                title={collapsed ? item.label : undefined}
               >
                 {active ? (
                   <span
@@ -230,36 +322,61 @@ export function DashboardShell({
                     aria-hidden
                   />
                 ) : null}
-                {item.icon}
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate">{item.label}</span>
-                  {item.badge != null ? (
-                    <span className="rounded-full bg-[var(--lantern)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--jade-deep)] tabular-nums">
+                <span className="relative">
+                  {item.icon}
+                  {collapsed && item.badge != null ? (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-[var(--lantern)] px-1 text-[9px] font-bold leading-4 text-[var(--jade-deep)] tabular-nums">
                       {item.badge > 99 ? "99+" : item.badge}
                     </span>
                   ) : null}
                 </span>
+                {!collapsed ? (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate">{item.label}</span>
+                    {item.badge != null ? (
+                      <span className="rounded-full bg-[var(--lantern)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--jade-deep)] tabular-nums">
+                        {item.badge > 99 ? "99+" : item.badge}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </nav>
 
-        <div className="relative mt-auto space-y-2 border-t border-white/10 px-5 py-5">
+        {collapsed && tooltip ? (
+          <div
+            className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md bg-[var(--jade-deep)] px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
+            style={{ left: "4.75rem", top: tooltip.top }}
+            role="tooltip"
+          >
+            {tooltip.label}
+          </div>
+        ) : null}
+
+        <div
+          className={`relative mt-auto space-y-2 border-t border-white/10 py-5 ${collapsed ? "px-2" : "px-5"}`}
+        >
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-sm text-white/85 hover:bg-white/8"
+            className={`inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-white/15 text-sm text-white/85 hover:bg-white/8 ${collapsed ? "w-full px-0" : "w-full"}`}
+            aria-label="Refresh"
+            title="Refresh"
           >
             <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden />
-            Refresh
+            {!collapsed ? "Refresh" : null}
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-white/10 text-sm text-white hover:bg-white/15"
+            className={`inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm text-white hover:bg-white/15 ${collapsed ? "w-full px-0" : "w-full"}`}
+            aria-label="Sign out"
+            title="Sign out"
           >
             <LogOut className="size-3.5" aria-hidden />
-            Sign out
+            {!collapsed ? "Sign out" : null}
           </button>
         </div>
       </aside>

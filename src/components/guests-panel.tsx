@@ -12,7 +12,9 @@ import {
 import { formatWhen, statusOf } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
+import { ModuleHeader } from "@/components/module-header";
 import { StatusBadge } from "@/components/status-badge";
+import { downloadCsv, guestsToCsv } from "@/lib/csv-export";
 
 function emailKey(email: string) {
   return email.trim().toLowerCase();
@@ -43,7 +45,19 @@ export function GuestsPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [detailGuestId, setDetailGuestId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const highlightRef = useRef<HTMLTableRowElement | null>(null);
+
+  const filteredGuests = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return guests;
+    return guests.filter(
+      (guest) =>
+        guest.name.toLowerCase().includes(q) ||
+        guest.email.toLowerCase().includes(q) ||
+        (guest.phone ?? "").toLowerCase().includes(q),
+    );
+  }, [guests, query]);
 
   const guestById = useMemo(() => {
     const map = new Map<string, GuestProfile>();
@@ -80,10 +94,15 @@ export function GuestsPanel({
 
   useEffect(() => {
     if (!highlightGuestId) return;
+    setQuery("");
+  }, [highlightGuestId]);
+
+  useEffect(() => {
+    if (!highlightGuestId || query.trim()) return;
     highlightRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     const timer = window.setTimeout(() => onClearHighlight?.(), 4000);
     return () => window.clearTimeout(timer);
-  }, [highlightGuestId, onClearHighlight]);
+  }, [highlightGuestId, query, onClearHighlight]);
 
   async function onAdjust(event: FormEvent, id: string) {
     event.preventDefault();
@@ -121,13 +140,21 @@ export function GuestsPanel({
     <div className="admin-rise space-y-6">
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
+      <ModuleHeader
+        title={adminCopy.guestsTitle}
+        description={adminCopy.guestsHint}
+        searchQuery={query}
+        onSearchChange={setQuery}
+        searchPlaceholder="Search name, email, phone…"
+        onExportCsv={() =>
+          downloadCsv(
+            `anviet-guests-${new Date().toISOString().slice(0, 10)}.csv`,
+            guestsToCsv(filteredGuests),
+          )
+        }
+      />
+
       <section className="admin-panel overflow-hidden">
-        <div className="admin-panel-head">
-          <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-            {adminCopy.guestsTitle}
-          </h2>
-          <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.guestsHint}</p>
-        </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-[var(--mist)]/80 text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">
@@ -139,7 +166,7 @@ export function GuestsPanel({
               </tr>
             </thead>
             <tbody>
-              {guests.map((guest) => (
+              {filteredGuests.map((guest) => (
                 <tr
                   key={guest.id}
                   ref={highlightGuestId === guest.id ? highlightRef : undefined}
@@ -217,10 +244,10 @@ export function GuestsPanel({
                   </td>
                 </tr>
               ))}
-              {guests.length === 0 ? (
+              {filteredGuests.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center text-[var(--ink-soft)]">
-                    {adminCopy.guestsEmpty}
+                    {guests.length === 0 ? adminCopy.guestsEmpty : "No guests match this search."}
                   </td>
                 </tr>
               ) : null}

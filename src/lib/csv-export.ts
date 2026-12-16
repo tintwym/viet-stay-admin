@@ -316,7 +316,9 @@ export function summaryToCsv(analytics: AdminAnalytics, labels: Record<string, s
 }
 
 export function downloadCsv(filename: string, content: string) {
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+  // UTF-8 BOM so Excel opens Myanmar/Vietnamese correctly (AI Studio export pattern).
+  const withBom = content.startsWith("\uFEFF") ? content : `\uFEFF${content}`;
+  const blob = new Blob([withBom], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

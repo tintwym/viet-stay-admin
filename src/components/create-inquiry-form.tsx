@@ -127,6 +127,8 @@ export function CreateInquiryForm({
         type="button"
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
         onClick={toggleOpen}
+        aria-expanded={open}
+        aria-controls="create-inquiry-panel"
       >
         <span>
           <span className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
@@ -143,7 +145,11 @@ export function CreateInquiryForm({
         )}
       </button>
       {open ? (
-        <form onSubmit={(e) => void onSubmit(e)} className="border-t border-[var(--line)] px-4 py-4">
+        <form
+          id="create-inquiry-panel"
+          onSubmit={(e) => void onSubmit(e)}
+          className="border-t border-[var(--line)] px-4 py-4"
+        >
           {error ? (
             <p className="admin-error-banner mb-3" role="alert">
               {error}

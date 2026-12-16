@@ -200,6 +200,120 @@ export function FunnelBars({
   );
 }
 
+/** Donut for status / mix breakdowns (ported from AI Studio dashboard pattern). */
+export function DonutPieChart({
+  items,
+  emptyLabel = "No data",
+  size = 168,
+}: {
+  items: SeriesPoint[];
+  emptyLabel?: string;
+  size?: number;
+}) {
+  const total = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
+  if (total <= 0) {
+    return <p className="py-6 text-sm text-[var(--ink-soft)]">{emptyLabel}</p>;
+  }
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = size * 0.36;
+  const stroke = size * 0.14;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const palette = [
+    "var(--jade)",
+    "var(--lantern)",
+    "color-mix(in oklab, var(--lagoon) 70%, white)",
+    "color-mix(in oklab, var(--jade-deep) 55%, white)",
+  ];
+
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="shrink-0"
+        role="img"
+        aria-label="Distribution chart"
+      >
+        <circle
+          cx={cx}
+          cy={cy}
+          r={radius}
+          fill="none"
+          stroke="var(--mist-deep)"
+          strokeWidth={stroke}
+        />
+        {items.map((item, index) => {
+          if (item.value <= 0) return null;
+          const length = (item.value / total) * circumference;
+          const el = (
+            <circle
+              key={item.label}
+              cx={cx}
+              cy={cy}
+              r={radius}
+              fill="none"
+              stroke={item.color ?? palette[index % palette.length]}
+              strokeWidth={stroke}
+              strokeDasharray={`${length} ${circumference - length}`}
+              strokeDashoffset={-offset}
+              strokeLinecap="butt"
+              transform={`rotate(-90 ${cx} ${cy})`}
+            >
+              <title>{`${item.label}: ${item.value}`}</title>
+            </circle>
+          );
+          offset += length;
+          return el;
+        })}
+        <text
+          x={cx}
+          y={cy - 4}
+          textAnchor="middle"
+          className="fill-[var(--jade-deep)]"
+          style={{ fontSize: 22, fontWeight: 600 }}
+        >
+          {total}
+        </text>
+        <text
+          x={cx}
+          y={cy + 14}
+          textAnchor="middle"
+          className="fill-[var(--ink-soft)]"
+          style={{ fontSize: 10 }}
+        >
+          total
+        </text>
+      </svg>
+      <ul className="w-full space-y-2 text-sm">
+        {items
+          .filter((item) => item.value > 0)
+          .map((item, index) => (
+            <li key={item.label} className="flex items-center justify-between gap-3">
+              <span className="inline-flex min-w-0 items-center gap-2 truncate text-[var(--ink)]">
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ background: item.color ?? palette[index % palette.length] }}
+                  aria-hidden
+                />
+                {item.label}
+              </span>
+              <span className="tabular-nums font-medium text-[var(--jade-deep)]">
+                {item.value}
+                <span className="ml-1 text-xs font-normal text-[var(--ink-soft)]">
+                  ({Math.round((item.value / total) * 100)}%)
+                </span>
+              </span>
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}
+
 function formatTick(iso: string) {
   if (!iso) return "";
   const m = iso.match(/^\d{4}-(\d{2})-(\d{2})/);

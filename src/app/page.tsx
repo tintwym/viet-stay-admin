@@ -589,7 +589,7 @@ export default function AdminHomePage() {
 
             {section === "overview" ? (
               <div className="space-y-5">
-                <DashboardOverview onNavigate={setSection} />
+                <DashboardOverview onNavigate={setSection} refreshKey={tick} />
                 <FunnelPanel bookings={bookings} labels={labels} />
 
                 {counts.new > 0 ? (
@@ -647,14 +647,7 @@ export default function AdminHomePage() {
 
             {section === "inquiries" ? (
               <section className="admin-rise space-y-3">
-                <div>
-                  <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-                    Booking Management
-                  </h2>
-                  <p className="text-sm text-[var(--ink-soft)]">
-                    {adminCopy.bookingsSectionHint}
-                  </p>
-                </div>
+                <p className="text-sm text-[var(--ink-soft)]">{adminCopy.bookingsSectionHint}</p>
                 <CreateInquiryForm
                   readOnly={readOnly}
                   labels={labels}
