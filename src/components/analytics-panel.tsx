@@ -25,6 +25,13 @@ import type { TripPlanRow } from "@/lib/trip-plan-types";
 import { adminCopy } from "@/lib/ui-copy";
 import { FunnelBars, HorizontalBars, LineDualChart } from "@/components/admin-charts";
 import { KpiGrid } from "@/components/kpi-grid";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type RangePreset = "7" | "30" | "90" | "custom";
 type ReportType = "inquiries" | "plans" | "guests" | "summary";
@@ -47,6 +54,13 @@ function rangeForPreset(preset: RangePreset): { from: string; toInclusive: strin
   from.setUTCDate(from.getUTCDate() - days);
   return { from: isoDate(from), toInclusive: isoDate(end) };
 }
+
+const REPORT_TYPE_ITEMS = [
+  { value: "summary", label: adminCopy.reportsTypeSummary },
+  { value: "inquiries", label: adminCopy.reportsTypeInquiries },
+  { value: "plans", label: adminCopy.reportsTypePlans },
+  { value: "guests", label: adminCopy.reportsTypeGuests },
+];
 
 export function AnalyticsPanel({
   bookings,
@@ -400,19 +414,28 @@ export function AnalyticsPanel({
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.reportsHint}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3 p-5">
-          <label className="text-xs text-[var(--ink-soft)]">
+          <div className="flex min-w-[12rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reportsTypeLabel}
-            <select
+            <Select
+              items={REPORT_TYPE_ITEMS}
               value={reportType}
-              onChange={(e) => setReportType(e.target.value as ReportType)}
-              className="mt-1 block h-9 min-w-[12rem] rounded-lg border border-[var(--line)] bg-white px-3 text-sm text-[var(--ink)]"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setReportType(value as ReportType);
+              }}
             >
-              <option value="summary">{adminCopy.reportsTypeSummary}</option>
-              <option value="inquiries">{adminCopy.reportsTypeInquiries}</option>
-              <option value="plans">{adminCopy.reportsTypePlans}</option>
-              <option value="guests">{adminCopy.reportsTypeGuests}</option>
-            </select>
-          </label>
+              <SelectTrigger size="sm" aria-label="Report type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {REPORT_TYPE_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <button
             type="button"
             disabled={exporting || (reportType === "summary" && !analytics)}

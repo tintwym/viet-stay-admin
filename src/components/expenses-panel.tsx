@@ -9,7 +9,27 @@ import {
   type FinanceExpense,
   type FinanceExpenseRequest,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
+
+const EXPENSE_CATEGORY_ITEMS = [
+  "ops",
+  "guide",
+  "transport",
+  "property",
+  "marketing",
+  "other",
+].map((category) => ({ value: category, label: category }));
+const EXPENSE_STATUS_ITEMS = ["pending", "paid", "void"].map((status) => ({
+  value: status,
+  label: status,
+}));
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -204,20 +224,28 @@ export function ExpensesPanel({
 
       {!readOnly ? (
         <form onSubmit={onSubmit} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Category
-            <select
+            <Select
+              items={EXPENSE_CATEGORY_ITEMS}
               value={form.category}
-              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, category: value }));
+              }}
             >
-              {["ops", "guide", "transport", "property", "marketing", "other"].map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-label="Expense category">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EXPENSE_CATEGORY_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
             Amount USD
             <input
@@ -239,20 +267,28 @@ export function ExpensesPanel({
               className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
             />
           </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Status
-            <select
+            <Select
+              items={EXPENSE_STATUS_ITEMS}
               value={form.status}
-              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, status: value }));
+              }}
             >
-              {["pending", "paid", "void"].map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-label="Expense status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EXPENSE_STATUS_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
             Description
             <input

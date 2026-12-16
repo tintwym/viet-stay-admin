@@ -37,6 +37,11 @@ function emptyPackage(slug = ""): TravelPackage {
   };
 }
 
+const PACKAGE_ITEM_KIND_ITEMS = [
+  { value: "tour", label: "tour" },
+  { value: "homestay", label: "homestay" },
+];
+
 function parseLines(text: string): Localized[] {
   return text
     .split("\n")
@@ -269,21 +274,30 @@ export function PackageEditor({
                 !options.includes(item.slug.trim());
               return (
               <div key={index} className="grid gap-2 sm:grid-cols-[8rem_1fr_auto]">
-                <select
-                  className="admin-input"
+                <Select
+                  items={PACKAGE_ITEM_KIND_ITEMS}
                   value={item.kind}
-                  onChange={(event) =>
+                  onValueChange={(value) => {
+                    if (value == null) return;
                     setPkg((prev) => ({
                       ...prev,
                       items: prev.items.map((row, i) =>
-                        i === index ? { ...row, kind: event.target.value, slug: "" } : row,
+                        i === index ? { ...row, kind: value, slug: "" } : row,
                       ),
-                    }))
-                  }
+                    }));
+                  }}
                 >
-                  <option value="tour">tour</option>
-                  <option value="homestay">homestay</option>
-                </select>
+                  <SelectTrigger aria-label="Combo item kind">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PACKAGE_ITEM_KIND_ITEMS.map((kindItem) => (
+                      <SelectItem key={kindItem.value} value={kindItem.value}>
+                        {kindItem.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {options.length > 0 ? (
                   <Select
                     items={[

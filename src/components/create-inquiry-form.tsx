@@ -13,9 +13,17 @@ import {
   type TransportVehicle,
   type TravelPackage,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
 
 const INTERESTS = ["tour", "homestay", "both", "package"] as const;
+const INTEREST_ITEMS = INTERESTS.map((value) => ({ value, label: value }));
 
 function selectionMatchesInterest(value: string, interest: string) {
   if (interest === "both") return true;
@@ -62,6 +70,47 @@ export function CreateInquiryForm({
       .filter(([value]) => selectionMatchesInterest(value, interest))
       .map(([value, label]) => ({ value, label }));
   }, [labels, interest]);
+
+  const selectionItems = useMemo(
+    () =>
+      selectionOptions
+        ? [{ value: "", label: "—" }, ...selectionOptions]
+        : null,
+    [selectionOptions],
+  );
+
+  const roomItems = useMemo(
+    () => [
+      { value: "", label: "—" },
+      ...rooms.map((room) => ({
+        value: room.id,
+        label: `${room.name} · ${room.staySlug}`,
+      })),
+    ],
+    [rooms],
+  );
+
+  const guideItems = useMemo(
+    () => [
+      { value: "", label: "—" },
+      ...guides.map((guide) => ({
+        value: guide.id,
+        label: guide.name,
+      })),
+    ],
+    [guides],
+  );
+
+  const vehicleItems = useMemo(
+    () => [
+      { value: "", label: "—" },
+      ...vehicles.map((vehicle) => ({
+        value: vehicle.id,
+        label: vehicle.label,
+      })),
+    ],
+    [vehicles],
+  );
 
   function clearAssignmentIds() {
     setRoomId("");
@@ -215,36 +264,51 @@ export function CreateInquiryForm({
                 className="admin-input mt-1"
               />
             </label>
-            <label className="text-xs font-medium text-[var(--ink-soft)]">
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               Interest
-              <select
+              <Select
+                items={INTEREST_ITEMS}
                 value={interest}
-                onChange={(e) => onInterestChange(e.target.value)}
-                className="admin-input mt-1 capitalize"
+                onValueChange={(value) => {
+                  if (value == null) return;
+                  onInterestChange(value);
+                }}
               >
-                {INTERESTS.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {selectionOptions ? (
-              <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
-                Selection
-                <select
-                  value={selection}
-                  onChange={(e) => onSelectionChange(e.target.value)}
-                  className="admin-input mt-1"
-                >
-                  <option value="">—</option>
-                  {selectionOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
+                <SelectTrigger aria-label="Inquiry interest" className="capitalize">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {INTEREST_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value} className="capitalize">
+                      {item.label}
+                    </SelectItem>
                   ))}
-                </select>
-              </label>
+                </SelectContent>
+              </Select>
+            </div>
+            {selectionItems ? (
+              <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
+                Selection
+                <Select
+                  items={selectionItems}
+                  value={selection}
+                  onValueChange={(value) => {
+                    if (value == null) return;
+                    onSelectionChange(value);
+                  }}
+                >
+                  <SelectTrigger aria-label="Inquiry selection">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {selectionItems.map((item) => (
+                      <SelectItem key={item.value || "__none__"} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             ) : (
               <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
                 Selection
@@ -296,51 +360,72 @@ export function CreateInquiryForm({
                 className="admin-input mt-1 resize-y"
               />
             </label>
-            <label className="text-xs font-medium text-[var(--ink-soft)]">
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               Room
-              <select
+              <Select
+                items={roomItems}
                 value={roomId}
-                onChange={(e) => setRoomId(e.target.value)}
-                className="admin-input mt-1"
+                onValueChange={(value) => {
+                  if (value == null) return;
+                  setRoomId(value);
+                }}
               >
-                <option value="">—</option>
-                {rooms.map((room) => (
-                  <option key={room.id} value={room.id}>
-                    {room.name} · {room.staySlug}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-[var(--ink-soft)]">
+                <SelectTrigger aria-label="Inquiry room">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {roomItems.map((item) => (
+                    <SelectItem key={item.value || "__none__"} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               Guide
-              <select
+              <Select
+                items={guideItems}
                 value={guideId}
-                onChange={(e) => setGuideId(e.target.value)}
-                className="admin-input mt-1"
+                onValueChange={(value) => {
+                  if (value == null) return;
+                  setGuideId(value);
+                }}
               >
-                <option value="">—</option>
-                {guides.map((guide) => (
-                  <option key={guide.id} value={guide.id}>
-                    {guide.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-[var(--ink-soft)]">
+                <SelectTrigger aria-label="Inquiry guide">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {guideItems.map((item) => (
+                    <SelectItem key={item.value || "__none__"} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               Vehicle
-              <select
+              <Select
+                items={vehicleItems}
                 value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-                className="admin-input mt-1"
+                onValueChange={(value) => {
+                  if (value == null) return;
+                  setVehicleId(value);
+                }}
               >
-                <option value="">—</option>
-                {vehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger aria-label="Inquiry vehicle">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicleItems.map((item) => (
+                    <SelectItem key={item.value || "__none__"} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <button
             type="submit"

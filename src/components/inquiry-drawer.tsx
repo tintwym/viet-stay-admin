@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Check,
@@ -35,6 +35,13 @@ import {
 } from "@/lib/api";
 import { StatusBadge } from "@/components/status-badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   buildInquiryMailBody,
   formatDateRange,
   formatWhen,
@@ -44,6 +51,11 @@ import {
 } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
+
+const BOOKING_STATUS_ITEMS = BOOKING_STATUSES.map((value) => ({
+  value,
+  label: value,
+}));
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -157,6 +169,57 @@ export function InquiryDrawer({
     if (!hit) return id;
     return hit.name ?? hit.label ?? id;
   }
+
+  const assignRoomItems = useMemo(() => {
+    const items = [
+      { value: "", label: "—" },
+      ...rooms.map((room) => ({
+        value: room.id,
+        label: `${room.name} · ${room.staySlug}`,
+      })),
+    ];
+    if (assignRoomId && !rooms.some((room) => room.id === assignRoomId)) {
+      items.splice(1, 0, {
+        value: assignRoomId,
+        label: `Current · ${assignRoomId} (not in filtered list)`,
+      });
+    }
+    return items;
+  }, [rooms, assignRoomId]);
+
+  const assignGuideItems = useMemo(() => {
+    const items = [
+      { value: "", label: "—" },
+      ...guides.map((guide) => ({
+        value: guide.id,
+        label: guide.name,
+      })),
+    ];
+    if (assignGuideId && !guides.some((guide) => guide.id === assignGuideId)) {
+      items.splice(1, 0, {
+        value: assignGuideId,
+        label: `Current · ${assignGuideId} (not in list)`,
+      });
+    }
+    return items;
+  }, [guides, assignGuideId]);
+
+  const assignVehicleItems = useMemo(() => {
+    const items = [
+      { value: "", label: "—" },
+      ...vehicles.map((vehicle) => ({
+        value: vehicle.id,
+        label: vehicle.label,
+      })),
+    ];
+    if (assignVehicleId && !vehicles.some((vehicle) => vehicle.id === assignVehicleId)) {
+      items.splice(1, 0, {
+        value: assignVehicleId,
+        label: `Current · ${assignVehicleId} (not in list)`,
+      });
+    }
+    return items;
+  }, [vehicles, assignVehicleId]);
 
   async function saveAssignment() {
     if (!inquiry || readOnly) return;
@@ -310,32 +373,49 @@ export function InquiryDrawer({
                 </button>
               ) : null}
 
-              <label className="block text-xs font-medium text-[var(--ink-soft)]">
+              <div className="flex flex-col gap-1.5 text-xs font-medium text-[var(--ink-soft)]">
                 {adminCopy.labelUpdateStatus}
-                <select
+                <Select
+                  items={
+                    BOOKING_STATUSES.includes(statusOf(inquiry))
+                      ? BOOKING_STATUS_ITEMS
+                      : [
+                          { value: statusOf(inquiry), label: statusOf(inquiry) },
+                          ...BOOKING_STATUS_ITEMS,
+                        ]
+                  }
                   value={statusOf(inquiry)}
                   disabled={saving || readOnly}
-                  title={readOnly ? viewerHint : undefined}
-                  aria-disabled={readOnly}
-                  onChange={(e) =>
+                  onValueChange={(value) => {
+                    if (value == null) return;
                     onStatusChange(
                       inquiry.id,
-                      e.target.value as BookingStatus,
+                      value as BookingStatus,
                       notesPayload(hostNotes),
-                    )
-                  }
-                  className="admin-input mt-1.5 capitalize disabled:opacity-60"
+                    );
+                  }}
                 >
-                  {!BOOKING_STATUSES.includes(statusOf(inquiry)) ? (
-                    <option value={statusOf(inquiry)}>{statusOf(inquiry)}</option>
-                  ) : null}
-                  {BOOKING_STATUSES.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <SelectTrigger
+                    className="capitalize disabled:opacity-60"
+                    title={readOnly ? viewerHint : undefined}
+                    aria-label={adminCopy.labelUpdateStatus}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {!BOOKING_STATUSES.includes(statusOf(inquiry)) ? (
+                      <SelectItem value={statusOf(inquiry)} className="capitalize">
+                        {statusOf(inquiry)}
+                      </SelectItem>
+                    ) : null}
+                    {BOOKING_STATUS_ITEMS.map((item) => (
+                      <SelectItem key={item.value} value={item.value} className="capitalize">
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
               <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
                 <p className="admin-meta">{adminCopy.confirmationSection}</p>
@@ -475,70 +555,75 @@ export function InquiryDrawer({
                   </p>
                 ) : null}
                 <div className="mt-3 grid gap-2">
-                  <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                  <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
                     Room
-                    <select
+                    <Select
+                      items={assignRoomItems}
                       value={assignRoomId}
+                      onValueChange={(value) => {
+                        if (value == null) return;
+                        setAssignRoomId(value);
+                      }}
                       disabled={readOnly || assignBusy}
-                      onChange={(e) => setAssignRoomId(e.target.value)}
-                      className="admin-input mt-1 disabled:opacity-60"
                     >
-                      <option value="">—</option>
-                      {assignRoomId && !rooms.some((room) => room.id === assignRoomId) ? (
-                        <option value={assignRoomId}>
-                          Current · {assignRoomId} (not in filtered list)
-                        </option>
-                      ) : null}
-                      {rooms.map((room) => (
-                        <option key={room.id} value={room.id}>
-                          {room.name} · {room.staySlug}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                      <SelectTrigger aria-label="Assign room" className="disabled:opacity-60">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignRoomItems.map((item) => (
+                          <SelectItem key={item.value || "__none__"} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
                     Guide
-                    <select
+                    <Select
+                      items={assignGuideItems}
                       value={assignGuideId}
+                      onValueChange={(value) => {
+                        if (value == null) return;
+                        setAssignGuideId(value);
+                      }}
                       disabled={readOnly || assignBusy}
-                      onChange={(e) => setAssignGuideId(e.target.value)}
-                      className="admin-input mt-1 disabled:opacity-60"
                     >
-                      <option value="">—</option>
-                      {assignGuideId && !guides.some((guide) => guide.id === assignGuideId) ? (
-                        <option value={assignGuideId}>
-                          Current · {assignGuideId} (not in list)
-                        </option>
-                      ) : null}
-                      {guides.map((guide) => (
-                        <option key={guide.id} value={guide.id}>
-                          {guide.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                      <SelectTrigger aria-label="Assign guide" className="disabled:opacity-60">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignGuideItems.map((item) => (
+                          <SelectItem key={item.value || "__none__"} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
                     Vehicle
-                    <select
+                    <Select
+                      items={assignVehicleItems}
                       value={assignVehicleId}
+                      onValueChange={(value) => {
+                        if (value == null) return;
+                        setAssignVehicleId(value);
+                      }}
                       disabled={readOnly || assignBusy}
-                      onChange={(e) => setAssignVehicleId(e.target.value)}
-                      className="admin-input mt-1 disabled:opacity-60"
                     >
-                      <option value="">—</option>
-                      {assignVehicleId &&
-                      !vehicles.some((vehicle) => vehicle.id === assignVehicleId) ? (
-                        <option value={assignVehicleId}>
-                          Current · {assignVehicleId} (not in list)
-                        </option>
-                      ) : null}
-                      {vehicles.map((vehicle) => (
-                        <option key={vehicle.id} value={vehicle.id}>
-                          {vehicle.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      <SelectTrigger aria-label="Assign vehicle" className="disabled:opacity-60">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignVehicleItems.map((item) => (
+                          <SelectItem key={item.value || "__none__"} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 {!readOnly ? (
                   <button

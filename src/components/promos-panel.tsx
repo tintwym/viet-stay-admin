@@ -10,6 +10,19 @@ import {
   type PriceAlertAdmin,
   type PromoCode,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const PROMO_STATUS_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
 
 export function PromosPanel({
   readOnly = false,
@@ -89,20 +102,28 @@ export function PromosPanel({
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex min-w-[8rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Status
-            <select
+            <Select
+              items={PROMO_STATUS_FILTER_ITEMS}
               value={activeFilter}
-              onChange={(e) =>
-                setActiveFilter(e.target.value as "all" | "active" | "inactive")
-              }
-              className="admin-input mt-1 min-w-[8rem]"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setActiveFilter(value as "all" | "active" | "inactive");
+              }}
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </label>
+              <SelectTrigger size="sm" aria-label="Filter promos by status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PROMO_STATUS_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <button
             type="button"
             className="admin-btn admin-btn-ghost h-9 px-3 text-xs"

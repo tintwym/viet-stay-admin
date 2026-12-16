@@ -14,6 +14,13 @@ import {
   type TourGuide,
   type TransportVehicle,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
 
 function emptyForm(tourSlug: string): TourDepartureRequest {
@@ -99,6 +106,38 @@ export function TourDeparturesPanel({
         label: tour.title?.en?.trim() || tour.slug,
       })),
     [tours],
+  );
+
+  const tourSelectItems = useMemo(
+    () =>
+      tourOptions.map((tour) => ({
+        value: tour.slug,
+        label: `${tour.label} · ${tour.slug}`,
+      })),
+    [tourOptions],
+  );
+
+  const guideSelectItems = useMemo(
+    () => [
+      { value: "", label: "Unassigned" },
+      ...guideOptions.map((guide) => ({
+        value: guide.id,
+        label: guide.status !== "active" ? `${guide.name} (${guide.status})` : guide.name,
+      })),
+    ],
+    [guideOptions],
+  );
+
+  const vehicleSelectItems = useMemo(
+    () => [
+      { value: "", label: "Unassigned" },
+      ...vehicles.map((vehicle) => ({
+        value: vehicle.id,
+        label:
+          vehicle.status !== "active" ? `${vehicle.label} (${vehicle.status})` : vehicle.label,
+      })),
+    ],
+    [vehicles],
   );
 
   const load = useCallback(async () => {
@@ -196,25 +235,30 @@ export function TourDeparturesPanel({
       </div>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="block text-xs font-medium text-[var(--ink-soft)]">
+        <div className="flex min-w-[14rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
           {adminCopy.tourDeparturesPickTour}
-          <select
-            className="admin-input mt-1 min-w-[14rem]"
-            value={tourSlug}
-            onChange={(event) => {
-              const next = event.target.value;
-              setTourSlug(next);
+          <Select
+            items={tourSelectItems}
+            value={tourSlug || null}
+            onValueChange={(value) => {
+              if (value == null) return;
+              setTourSlug(value);
               resetForm();
-              setForm(emptyForm(next));
+              setForm(emptyForm(value));
             }}
           >
-            {tourOptions.map((tour) => (
-              <option key={tour.slug} value={tour.slug}>
-                {tour.label} · {tour.slug}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger size="sm" aria-label="Pick tour for departures">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {tourSelectItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {tours.length === 0 ? (
@@ -397,48 +441,56 @@ export function TourDeparturesPanel({
                 }
               />
             </label>
-            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               Guide
-              <select
-                className="admin-input mt-1"
+              <Select
+                items={guideSelectItems}
                 value={form.guideId ?? ""}
-                onChange={(event) =>
+                onValueChange={(value) => {
+                  if (value == null) return;
                   setForm((prev) => ({
                     ...prev,
-                    guideId: event.target.value === "" ? null : event.target.value,
-                  }))
-                }
+                    guideId: value === "" ? null : value,
+                  }));
+                }}
               >
-                <option value="">Unassigned</option>
-                {guideOptions.map((guide) => (
-                  <option key={guide.id} value={guide.id}>
-                    {guide.name}
-                    {guide.status !== "active" ? ` (${guide.status})` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                <SelectTrigger aria-label="Departure guide">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {guideSelectItems.map((item) => (
+                    <SelectItem key={item.value || "__none__"} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               Vehicle
-              <select
-                className="admin-input mt-1"
+              <Select
+                items={vehicleSelectItems}
                 value={form.vehicleId ?? ""}
-                onChange={(event) =>
+                onValueChange={(value) => {
+                  if (value == null) return;
                   setForm((prev) => ({
                     ...prev,
-                    vehicleId: event.target.value === "" ? null : event.target.value,
-                  }))
-                }
+                    vehicleId: value === "" ? null : value,
+                  }));
+                }}
               >
-                <option value="">Unassigned</option>
-                {vehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.label}
-                    {vehicle.status !== "active" ? ` (${vehicle.status})` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger aria-label="Departure vehicle">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicleSelectItems.map((item) => (
+                    <SelectItem key={item.value || "__none__"} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <label className="block text-xs font-medium text-[var(--ink-soft)] sm:col-span-2 lg:col-span-4">
               {adminCopy.tourDepartureNotesLabel}
               <textarea

@@ -9,7 +9,24 @@ import {
   type AppAlert,
   type AppAlertRequest,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
+
+const ALERT_KIND_ITEMS = [
+  { value: "holiday", label: "holiday" },
+  { value: "travel", label: "travel" },
+  { value: "ops", label: "ops" },
+];
+const ALERT_SEVERITY_ITEMS = [
+  { value: "info", label: "info" },
+  { value: "warn", label: "warn" },
+];
 
 function emptyForm(): AppAlertRequest {
   return {
@@ -206,40 +223,57 @@ export function AlertsPanel({
           className="mt-6 grid gap-3 border-0 border-t border-[var(--line)] pt-5 p-0 sm:grid-cols-2"
         >
           <form onSubmit={(event) => void onSubmit(event)} className="contents">
-            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               {adminCopy.alertsKindLabel}
-              <select
-                className="admin-input mt-1"
+              <Select
+                items={ALERT_KIND_ITEMS}
                 value={form.kind}
-                onChange={(event) =>
+                onValueChange={(value) => {
+                  if (value == null) return;
                   setForm((prev) => ({
                     ...prev,
-                    kind: event.target.value as AppAlertRequest["kind"],
-                    severity: event.target.value === "holiday" ? "warn" : prev.severity,
-                  }))
-                }
+                    kind: value as AppAlertRequest["kind"],
+                    severity: value === "holiday" ? "warn" : prev.severity,
+                  }));
+                }}
               >
-                <option value="holiday">holiday</option>
-                <option value="travel">travel</option>
-                <option value="ops">ops</option>
-              </select>
-            </label>
-            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                <SelectTrigger aria-label="Alert kind">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ALERT_KIND_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
               {adminCopy.alertsSeverityLabel}
-              <select
-                className="admin-input mt-1"
+              <Select
+                items={ALERT_SEVERITY_ITEMS}
                 value={form.severity}
-                onChange={(event) =>
+                onValueChange={(value) => {
+                  if (value == null) return;
                   setForm((prev) => ({
                     ...prev,
-                    severity: event.target.value as AppAlertRequest["severity"],
-                  }))
-                }
+                    severity: value as AppAlertRequest["severity"],
+                  }));
+                }}
               >
-                <option value="info">info</option>
-                <option value="warn">warn</option>
-              </select>
-            </label>
+                <SelectTrigger aria-label="Alert severity">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ALERT_SEVERITY_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <label className="block text-xs font-medium text-[var(--ink-soft)]">
               {adminCopy.alertsStartLabel}
               <input

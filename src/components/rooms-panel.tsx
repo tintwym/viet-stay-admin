@@ -15,6 +15,28 @@ import {
 } from "@/lib/api";
 import { statusOf } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const ROOM_STATUS_OPTIONS = ["active", "inactive", "maintenance"] as const;
+const ROOM_TYPE_OPTIONS = ["single", "double", "twin", "family", "dormitory", "other"] as const;
+const ROOM_STATUS_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  ...ROOM_STATUS_OPTIONS.map((status) => ({ value: status, label: status })),
+];
+const ROOM_STATUS_ITEMS = ROOM_STATUS_OPTIONS.map((status) => ({
+  value: status,
+  label: status,
+}));
+const ROOM_TYPE_ITEMS = ROOM_TYPE_OPTIONS.map((type) => ({
+  value: type,
+  label: type,
+}));
 
 function emptyForm(staySlug: string): StayRoomRequest {
   return {
@@ -92,6 +114,19 @@ export function RoomsPanel({
     return rows.filter((row) => row.status === filterStatus);
   }, [rows, filterStatus]);
 
+  const stayFilterItems = useMemo(
+    () => [
+      { value: "all", label: "All stays" },
+      ...stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
+    ],
+    [stays],
+  );
+
+  const stayFormItems = useMemo(() => {
+    if (stays.length === 0) return [{ value: "", label: "No stays" }];
+    return stays.map((stay) => ({ value: stay.slug, label: stay.title.en }));
+  }, [stays]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -164,38 +199,50 @@ export function RoomsPanel({
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.roomsHint}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex min-w-[12rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Stay
-            <select
+            <Select
+              items={stayFilterItems}
               value={filterSlug}
-              onChange={(e) => setFilterSlug(e.target.value)}
-              className="admin-input mt-1 block min-w-[12rem]"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setFilterSlug(value);
+              }}
             >
-              <option value="all">All stays</option>
-              {stays.map((stay) => (
-                <option key={stay.slug} value={stay.slug}>
-                  {stay.title.en}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+              <SelectTrigger size="sm" aria-label="Filter rooms by stay">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {stayFilterItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex min-w-[10rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Status
-            <select
+            <Select
+              items={ROOM_STATUS_FILTER_ITEMS}
               value={filterStatus}
-              onChange={(e) =>
-                setFilterStatus(
-                  e.target.value as "all" | "active" | "inactive" | "maintenance",
-                )
-              }
-              className="admin-input mt-1 block min-w-[10rem]"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setFilterStatus(value as "all" | "active" | "inactive" | "maintenance");
+              }}
             >
-              <option value="all">All statuses</option>
-              <option value="active">active</option>
-              <option value="inactive">inactive</option>
-              <option value="maintenance">maintenance</option>
-            </select>
-          </label>
+              <SelectTrigger size="sm" aria-label="Filter rooms by status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ROOM_STATUS_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -291,22 +338,29 @@ export function RoomsPanel({
 
       {!readOnly ? (
         <form onSubmit={onSubmit} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Stay
-            <select
+            <Select
+              items={stayFormItems}
+              value={form.staySlug || null}
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, staySlug: value }));
+              }}
               required
-              value={form.staySlug}
-              onChange={(e) => setForm((prev) => ({ ...prev, staySlug: e.target.value }))}
-              className="admin-input mt-1 w-full"
             >
-              {stays.length === 0 ? <option value="">No stays</option> : null}
-              {stays.map((stay) => (
-                <option key={stay.slug} value={stay.slug}>
-                  {stay.title.en}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-label="Room stay">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {stayFormItems.map((item) => (
+                  <SelectItem key={item.value || "__none__"} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
             Name
             <input
@@ -316,34 +370,50 @@ export function RoomsPanel({
               className="admin-input mt-1 w-full"
             />
           </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Type
-            <select
+            <Select
+              items={ROOM_TYPE_ITEMS}
               value={form.roomType}
-              onChange={(e) => setForm((prev) => ({ ...prev, roomType: e.target.value }))}
-              className="admin-input mt-1 w-full"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, roomType: value }));
+              }}
             >
-              {["single", "double", "twin", "family", "dormitory", "other"].map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+              <SelectTrigger aria-label="Room type" className="capitalize">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ROOM_TYPE_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value} className="capitalize">
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Status
-            <select
+            <Select
+              items={ROOM_STATUS_ITEMS}
               value={form.status}
-              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="admin-input mt-1 w-full"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, status: value }));
+              }}
             >
-              {["active", "inactive", "maintenance"].map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-label="Room status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ROOM_STATUS_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
             Image URL
             <input

@@ -15,6 +15,13 @@ import { SupportTicketsPanel } from "@/components/support-tickets-panel";
 import { TourDeparturesPanel } from "@/components/tour-departures-panel";
 import { TransportPanel } from "@/components/transport-panel";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   createAdminUser,
   createCalendarBlock,
   deleteCalendarBlock,
@@ -41,13 +48,6 @@ import {
   dayInNightRange,
 } from "@/lib/calendar";
 import { statusOf } from "@/lib/format";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { adminCopy } from "@/lib/ui-copy";
 
 type CatalogDraft =
@@ -57,6 +57,26 @@ type CatalogDraft =
   | null;
 
 type StayCalendarFilter = "all" | string;
+
+const HOMESTAY_OPS_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+const HOMESTAY_FEATURED_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  { value: "featured", label: "Featured only" },
+];
+const PACKAGE_INQUIRY_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  { value: "open", label: "Open" },
+  { value: "closed", label: "Closed" },
+];
+const ADMIN_ROLE_ITEMS = [
+  { value: "owner", label: "owner" },
+  { value: "ops", label: "ops" },
+  { value: "viewer", label: "viewer" },
+];
 
 function duplicatePackageSlug(source: string, taken: Set<string>) {
   let candidate = `${source}-copy`;
@@ -948,33 +968,50 @@ export function OpsPanel({
           </button>
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex min-w-[8rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Ops status
-            <select
-              className="admin-input mt-1 min-w-[8rem]"
+            <Select
+              items={HOMESTAY_OPS_FILTER_ITEMS}
               value={homestayOpsFilter}
-              onChange={(event) =>
-                setHomestayOpsFilter(event.target.value as "all" | "active" | "inactive")
-              }
+              onValueChange={(value) => {
+                if (value == null) return;
+                setHomestayOpsFilter(value as "all" | "active" | "inactive");
+              }}
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+              <SelectTrigger size="sm" aria-label="Filter homestays by ops status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {HOMESTAY_OPS_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex min-w-[8rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Featured
-            <select
-              className="admin-input mt-1 min-w-[8rem]"
+            <Select
+              items={HOMESTAY_FEATURED_FILTER_ITEMS}
               value={homestayFeaturedFilter}
-              onChange={(event) =>
-                setHomestayFeaturedFilter(event.target.value as "all" | "featured")
-              }
+              onValueChange={(value) => {
+                if (value == null) return;
+                setHomestayFeaturedFilter(value as "all" | "featured");
+              }}
             >
-              <option value="all">All</option>
-              <option value="featured">Featured only</option>
-            </select>
-          </label>
+              <SelectTrigger size="sm" aria-label="Filter homestays by featured">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {HOMESTAY_FEATURED_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="mt-4">
           <CatalogList
@@ -1017,20 +1054,28 @@ export function OpsPanel({
           </button>
         </div>
         <div className="mt-4">
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex min-w-[10rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Inquiry
-            <select
-              className="admin-input mt-1 min-w-[10rem]"
+            <Select
+              items={PACKAGE_INQUIRY_FILTER_ITEMS}
               value={packageInquiryFilter}
-              onChange={(event) =>
-                setPackageInquiryFilter(event.target.value as "all" | "open" | "closed")
-              }
+              onValueChange={(value) => {
+                if (value == null) return;
+                setPackageInquiryFilter(value as "all" | "open" | "closed");
+              }}
             >
-              <option value="all">All</option>
-              <option value="open">Open</option>
-              <option value="closed">Closed</option>
-            </select>
-          </label>
+              <SelectTrigger size="sm" aria-label="Filter packages by inquiry">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PACKAGE_INQUIRY_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="mt-4">
           <CatalogList
@@ -1137,15 +1182,25 @@ export function OpsPanel({
               setAdminForm((prev) => ({ ...prev, password: event.target.value }))
             }
           />
-          <select
-            className="admin-input"
+          <Select
+            items={ADMIN_ROLE_ITEMS}
             value={adminForm.role}
-            onChange={(event) => setAdminForm((prev) => ({ ...prev, role: event.target.value }))}
+            onValueChange={(value) => {
+              if (value == null) return;
+              setAdminForm((prev) => ({ ...prev, role: value }));
+            }}
           >
-            <option value="owner">owner</option>
-            <option value="ops">ops</option>
-            <option value="viewer">viewer</option>
-          </select>
+            <SelectTrigger aria-label="Admin role">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ADMIN_ROLE_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <button
             type="submit"
             disabled={busy === "admin"}

@@ -10,6 +10,40 @@ import {
   type SupportTicketRequest,
 } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const STATUS_OPTIONS = ["open", "in_progress", "resolved", "closed"] as const;
+const CATEGORY_OPTIONS = ["booking", "payment", "account", "general"] as const;
+const PRIORITY_OPTIONS = ["low", "normal", "high", "urgent"] as const;
+
+const STATUS_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  ...STATUS_OPTIONS.map((status) => ({
+    value: status,
+    label: status.replaceAll("_", " "),
+  })),
+];
+
+const STATUS_FORM_ITEMS = STATUS_OPTIONS.map((status) => ({
+  value: status,
+  label: status.replaceAll("_", " "),
+}));
+
+const CATEGORY_ITEMS = CATEGORY_OPTIONS.map((category) => ({
+  value: category,
+  label: category,
+}));
+
+const PRIORITY_ITEMS = PRIORITY_OPTIONS.map((priority) => ({
+  value: priority,
+  label: priority,
+}));
 
 function emptyForm(): SupportTicketRequest {
   return {
@@ -145,21 +179,28 @@ export function SupportTicketsPanel({
           </h2>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.supportHint}</p>
         </div>
-        <label className="text-xs font-medium text-[var(--ink-soft)]">
+        <div className="flex min-w-[10rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
           Status
-          <select
+          <Select
+            items={STATUS_FILTER_ITEMS}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="mt-1 block min-w-[10rem] rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
+            onValueChange={(value) => {
+              if (value == null) return;
+              setStatusFilter(value);
+            }}
           >
-            <option value="all">All</option>
-            {["open", "in_progress", "resolved", "closed"].map((status) => (
-              <option key={status} value={status}>
-                {status.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger size="sm" aria-label="Filter by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_FILTER_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {error ? <p className="admin-error-banner mt-3" role="alert">{error}</p> : null}
@@ -272,48 +313,72 @@ export function SupportTicketsPanel({
               className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
             />
           </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Category
-            <select
+            <Select
+              items={CATEGORY_ITEMS}
               value={form.category}
-              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, category: value }));
+              }}
             >
-              {["booking", "payment", "account", "general"].map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+              <SelectTrigger aria-label="Ticket category">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORY_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Priority
-            <select
+            <Select
+              items={PRIORITY_ITEMS}
               value={form.priority}
-              onChange={(e) => setForm((prev) => ({ ...prev, priority: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, priority: value }));
+              }}
             >
-              {["low", "normal", "high", "urgent"].map((priority) => (
-                <option key={priority} value={priority}>
-                  {priority}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+              <SelectTrigger aria-label="Ticket priority">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PRIORITY_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Status
-            <select
+            <Select
+              items={STATUS_FORM_ITEMS}
               value={form.status}
-              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, status: value }));
+              }}
             >
-              {["open", "in_progress", "resolved", "closed"].map((status) => (
-                <option key={status} value={status}>
-                  {status.replaceAll("_", " ")}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-label="Ticket status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FORM_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
             Guest name
             <input

@@ -68,6 +68,8 @@ function SelectContent({
   sideOffset = 6,
   align = "start",
   alignOffset = 0,
+  // Keep false: Base UI's default true overlaps/shifts the menu left to line up
+  // selected item text with the trigger (looks broken next to Status fields).
   alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
@@ -83,13 +85,15 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-[60]"
+        className="isolate z-[60] outline-none"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative isolate z-[60] flex max-h-(--available-height) w-(--anchor-width) min-w-36 flex-col origin-(--transform-origin) overflow-hidden rounded-xl border border-[var(--line)] bg-white text-[var(--ink)] shadow-[var(--shadow-panel)] outline-none duration-100",
+            "relative isolate z-[60] flex max-h-(--available-height) w-(--anchor-width) min-w-[var(--anchor-width)] flex-col origin-(--transform-origin) overflow-hidden rounded-xl border border-[var(--line)] bg-white text-[var(--ink)] shadow-[var(--shadow-panel)] outline-none duration-100",
+            // CSS zoom animations fight Base UI's transform positioning — keep start frame flush.
+            "data-starting-style:transform-none!",
             "data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
             "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,

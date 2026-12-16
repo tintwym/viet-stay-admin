@@ -7,6 +7,19 @@ import {
   updateAdminCreditStatus,
   type PaymentCreditAdmin,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const CREDIT_KIND_ITEMS = [
+  { value: "refund", label: "Refund" },
+  { value: "credit", label: "Credit" },
+  { value: "adjustment", label: "Adjustment" },
+];
 
 export function CreditsPanel({
   readOnly = false,
@@ -103,18 +116,28 @@ export function CreditsPanel({
               className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
             />
           </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Kind
-            <select
+            <Select
+              items={CREDIT_KIND_ITEMS}
               value={kind}
-              onChange={(e) => setKind(e.target.value as typeof kind)}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setKind(value as typeof kind);
+              }}
             >
-              <option value="refund">Refund</option>
-              <option value="credit">Credit</option>
-              <option value="adjustment">Adjustment</option>
-            </select>
-          </label>
+              <SelectTrigger aria-label="Credit kind">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CREDIT_KIND_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)] lg:col-span-2">
             Note
             <input

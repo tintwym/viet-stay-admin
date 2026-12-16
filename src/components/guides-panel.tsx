@@ -11,6 +11,23 @@ import {
   type TourGuideRequest,
 } from "@/lib/api";
 import { adminCopy } from "@/lib/ui-copy";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const GUIDE_STATUS_OPTIONS = ["active", "inactive", "suspended"] as const;
+const GUIDE_STATUS_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  ...GUIDE_STATUS_OPTIONS.map((status) => ({ value: status, label: status })),
+];
+const GUIDE_STATUS_ITEMS = GUIDE_STATUS_OPTIONS.map((status) => ({
+  value: status,
+  label: status,
+}));
 
 function emptyForm(): TourGuideRequest {
   return {
@@ -138,21 +155,28 @@ export function GuidesPanel({
           </h2>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.guidesHint}</p>
         </div>
-        <label className="text-xs font-medium text-[var(--ink-soft)]">
+        <div className="flex min-w-[10rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
           Status
-          <select
+          <Select
+            items={GUIDE_STATUS_FILTER_ITEMS}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="mt-1 block min-w-[10rem] rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
+            onValueChange={(value) => {
+              if (value == null) return;
+              setStatusFilter(value);
+            }}
           >
-            <option value="all">All</option>
-            {["active", "inactive", "suspended"].map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger size="sm" aria-label="Filter guides by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {GUIDE_STATUS_FILTER_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {error ? <p className="admin-error-banner mt-3" role="alert">{error}</p> : null}
@@ -268,20 +292,28 @@ export function GuidesPanel({
               className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
             />
           </label>
-          <label className="text-xs font-medium text-[var(--ink-soft)]">
+          <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
             Status
-            <select
+            <Select
+              items={GUIDE_STATUS_ITEMS}
               value={form.status}
-              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setForm((prev) => ({ ...prev, status: value }));
+              }}
             >
-              {["active", "inactive", "suspended"].map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-label="Guide status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {GUIDE_STATUS_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="text-xs font-medium text-[var(--ink-soft)]">
             Languages
             <input

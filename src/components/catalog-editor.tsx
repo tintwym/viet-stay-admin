@@ -9,7 +9,23 @@ import {
   type Homestay,
   type Tour,
 } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
+
+const OPS_STATUS_ITEMS = [
+  { value: "active", label: "active" },
+  { value: "inactive", label: "inactive" },
+];
+const STAY_TYPE_ITEMS = [
+  { value: "homestay", label: "Homestay" },
+  { value: "hotel", label: "Hotel" },
+];
 
 type Localized = { en: string; my: string };
 
@@ -584,34 +600,52 @@ export function CatalogEditor({
                   />
                   Featured on site
                 </label>
-                <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
                   Ops status
-                  <select
-                    className="admin-input mt-1"
+                  <Select
+                    items={OPS_STATUS_ITEMS}
                     value={stay.opsStatus === "inactive" ? "inactive" : "active"}
-                    onChange={(event) =>
-                      setStay((prev) => ({ ...prev, opsStatus: event.target.value }))
-                    }
+                    onValueChange={(value) => {
+                      if (value == null) return;
+                      setStay((prev) => ({ ...prev, opsStatus: value }));
+                    }}
                   >
-                    <option value="active">active</option>
-                    <option value="inactive">inactive</option>
-                  </select>
-                </label>
+                    <SelectTrigger aria-label="Homestay ops status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {OPS_STATUS_ITEMS.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-medium text-[var(--ink-soft)]">
+                <div className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
                   Stay type
-                  <select
-                    className="admin-input mt-1"
+                  <Select
+                    items={STAY_TYPE_ITEMS}
                     value={stay.stayType === "hotel" ? "hotel" : "homestay"}
-                    onChange={(event) =>
-                      setStay((prev) => ({ ...prev, stayType: event.target.value }))
-                    }
+                    onValueChange={(value) => {
+                      if (value == null) return;
+                      setStay((prev) => ({ ...prev, stayType: value }));
+                    }}
                   >
-                    <option value="homestay">Homestay</option>
-                    <option value="hotel">Hotel</option>
-                  </select>
-                </label>
+                    <SelectTrigger aria-label="Stay type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STAY_TYPE_ITEMS.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <label className="block text-xs font-medium text-[var(--ink-soft)]">
                   Property type
                   <input

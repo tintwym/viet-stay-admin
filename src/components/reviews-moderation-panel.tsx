@@ -29,6 +29,12 @@ const emptyForm = (slug: string): StayReviewUpsert => ({
   published: false,
 });
 
+const PUBLISHED_FILTER_ITEMS = [
+  { value: "all", label: "All" },
+  { value: "published", label: "Published" },
+  { value: "draft", label: "Draft" },
+];
+
 export function ReviewsModerationPanel({
   stays,
   reviews,
@@ -52,7 +58,10 @@ export function ReviewsModerationPanel({
     [stays],
   );
   const stayPickItems = useMemo(
-    () => stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
+    () => [
+      { value: "", label: adminCopy.reviewsAllStays },
+      ...stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
+    ],
     [stays],
   );
   const stayFormItems = useMemo(
@@ -149,35 +158,50 @@ export function ReviewsModerationPanel({
           <p className="mt-1 text-sm text-[var(--ink-soft)]">{adminCopy.reviewsModerationHint}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-w-[10rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
+          <div className="flex min-w-[10rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
             Published
-            <select
+            <Select
+              items={PUBLISHED_FILTER_ITEMS}
               value={publishedFilter}
-              onChange={(e) =>
-                setPublishedFilter(e.target.value as "all" | "published" | "draft")
-              }
-              className="admin-input"
+              onValueChange={(value) => {
+                if (value == null) return;
+                setPublishedFilter(value as "all" | "published" | "draft");
+              }}
             >
-              <option value="all">All</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-            </select>
-          </label>
-          <label className="flex min-w-[12rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
+              <SelectTrigger size="sm" aria-label="Filter reviews by published">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PUBLISHED_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex min-w-[12rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsPickStay}
-            <select
-              className="admin-input"
+            <Select
+              items={stayPickItems}
               value={slugFilter}
-              onChange={(e) => setSlugFilter(e.target.value)}
+              onValueChange={(value) => {
+                if (value == null) return;
+                setSlugFilter(value);
+              }}
             >
-              <option value="">{adminCopy.reviewsAllStays}</option>
-              {stayPickItems.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger size="sm" aria-label="Filter reviews by stay">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {stayPickItems.map((item) => (
+                  <SelectItem key={item.value || "__all__"} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <button
             type="button"
             className="admin-btn admin-btn-primary"
