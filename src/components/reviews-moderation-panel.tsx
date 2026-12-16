@@ -52,10 +52,7 @@ export function ReviewsModerationPanel({
     [stays],
   );
   const stayPickItems = useMemo(
-    () => [
-      { value: "", label: adminCopy.reviewsAllStays },
-      ...stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
-    ],
+    () => stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
     [stays],
   );
   const stayFormItems = useMemo(
@@ -168,22 +165,18 @@ export function ReviewsModerationPanel({
           </label>
           <label className="flex min-w-[12rem] flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsPickStay}
-            <Select
-              items={stayPickItems}
-              value={slugFilter || null}
-              onValueChange={(value) => setSlugFilter(value ?? "")}
+            <select
+              className="admin-input"
+              value={slugFilter}
+              onChange={(e) => setSlugFilter(e.target.value)}
             >
-              <SelectTrigger>
-                <SelectValue placeholder={adminCopy.reviewsAllStays} />
-              </SelectTrigger>
-              <SelectContent>
-                {stayPickItems.map((item) => (
-                  <SelectItem key={item.value || "__all__"} value={item.value} title={item.label}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <option value="">{adminCopy.reviewsAllStays}</option>
+              {stayPickItems.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </label>
           <button
             type="button"

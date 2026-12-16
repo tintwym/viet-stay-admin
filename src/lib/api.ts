@@ -1195,6 +1195,19 @@ export function fetchAdminRooms(staySlug?: string) {
   return request<StayRoom[]>(`/api/admin/rooms${q}`);
 }
 
+/** Rooms for a booking selection — all package homestays, or none for tour-only. */
+export async function fetchAdminRoomsForSelection(
+  selection: string | null,
+  packages: TravelPackage[],
+): Promise<StayRoom[]> {
+  const slugs = homestaySlugsFromSelection(selection, packages);
+  if (slugs.length === 0) return [];
+  if (slugs.length === 1) return fetchAdminRooms(slugs[0]);
+  const all = await fetchAdminRooms();
+  const allowed = new Set(slugs);
+  return all.filter((room) => allowed.has(room.staySlug));
+}
+
 export function createAdminRoom(payload: StayRoomRequest) {
   return request<StayRoom>("/api/admin/rooms", {
     method: "POST",

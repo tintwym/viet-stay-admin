@@ -287,10 +287,12 @@ export function PackageEditor({
                 {options.length > 0 ? (
                   <Select
                     items={[
-                      { value: "", label: "Select slug" },
                       ...options.map((slug) => ({ value: slug, label: slug })),
+                      ...(unknown
+                        ? [{ value: item.slug.trim(), label: `${item.slug.trim()} (unknown)` }]
+                        : []),
                     ]}
-                    value={item.slug || null}
+                    value={item.slug.trim() || null}
                     onValueChange={(value) =>
                       setPkg((prev) => ({
                         ...prev,
@@ -304,14 +306,19 @@ export function PackageEditor({
                       <SelectValue placeholder="Select slug" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="" title="Select slug">
-                        Select slug
-                      </SelectItem>
                       {options.map((slug) => (
                         <SelectItem key={slug} value={slug} title={slug}>
                           {slug}
                         </SelectItem>
                       ))}
+                      {unknown ? (
+                        <SelectItem
+                          value={item.slug.trim()}
+                          title={`${item.slug.trim()} (unknown)`}
+                        >
+                          {item.slug.trim()} (unknown)
+                        </SelectItem>
+                      ) : null}
                     </SelectContent>
                   </Select>
                 ) : (

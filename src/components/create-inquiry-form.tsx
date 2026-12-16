@@ -5,9 +5,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   createAdminBooking,
   fetchAdminGuides,
-  fetchAdminRooms,
+  fetchAdminRoomsForSelection,
   fetchAdminTransport,
-  primaryStaySlugFromSelection,
   type AdminBooking,
   type StayRoom,
   type TourGuide,
@@ -17,6 +16,14 @@ import {
 import { adminCopy } from "@/lib/ui-copy";
 
 const INTERESTS = ["tour", "homestay", "both", "package"] as const;
+
+function selectionMatchesInterest(value: string, interest: string) {
+  if (interest === "both") return true;
+  if (interest === "tour") return value.startsWith("tour:");
+  if (interest === "homestay") return value.startsWith("homestay:");
+  if (interest === "package") return value.startsWith("package:");
+  return true;
+}
 
 export function CreateInquiryForm({
   readOnly = false,
@@ -51,13 +58,20 @@ export function CreateInquiryForm({
 
   const selectionOptions = useMemo(() => {
     if (!labels || Object.keys(labels).length === 0) return null;
-    return Object.entries(labels).map(([value, label]) => ({ value, label }));
-  }, [labels]);
+    return Object.entries(labels)
+      .filter(([value]) => selectionMatchesInterest(value, interest))
+      .map(([value, label]) => ({ value, label }));
+  }, [labels, interest]);
+
+  function clearAssignmentIds() {
+    setRoomId("");
+    setGuideId("");
+    setVehicleId("");
+  }
 
   function loadOpsResources(nextSelection: string) {
-    const staySlug = primaryStaySlugFromSelection(nextSelection || null, packages);
     void Promise.all([
-      fetchAdminRooms(staySlug ?? undefined),
+      fetchAdminRoomsForSelection(nextSelection || null, packages),
       fetchAdminGuides(),
       fetchAdminTransport(),
     ])
@@ -67,7 +81,25 @@ export function CreateInquiryForm({
         setVehicles(v);
         setOpsLoaded(true);
       })
-      .catch(() => setOpsLoaded(true));
+      .catch(() => {
+        setRooms([]);
+        setOpsLoaded(true);
+      });
+  }
+
+  function onSelectionChange(next: string) {
+    setSelection(next);
+    clearAssignmentIds();
+    loadOpsResources(next);
+  }
+
+  function onInterestChange(next: string) {
+    setInterest(next);
+    if (selection && !selectionMatchesInterest(selection, next)) {
+      setSelection("");
+      clearAssignmentIds();
+      setRooms([]);
+    }
   }
 
   function toggleOpen() {
@@ -187,7 +219,7 @@ export function CreateInquiryForm({
               Interest
               <select
                 value={interest}
-                onChange={(e) => setInterest(e.target.value)}
+                onChange={(e) => onInterestChange(e.target.value)}
                 className="admin-input mt-1 capitalize"
               >
                 {INTERESTS.map((value) => (
@@ -202,11 +234,7 @@ export function CreateInquiryForm({
                 Selection
                 <select
                   value={selection}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setSelection(next);
-                    loadOpsResources(next);
-                  }}
+                  onChange={(e) => onSelectionChange(e.target.value)}
                   className="admin-input mt-1"
                 >
                   <option value="">—</option>
@@ -222,11 +250,7 @@ export function CreateInquiryForm({
                 Selection
                 <input
                   value={selection}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setSelection(next);
-                    loadOpsResources(next);
-                  }}
+                  onChange={(e) => onSelectionChange(e.target.value)}
                   placeholder="homestay:slug or tour:slug"
                   className="admin-input mt-1"
                 />

@@ -19,11 +19,10 @@ import {
   createBookingGuestShare,
   fetchAdminBookingMessages,
   fetchAdminGuides,
-  fetchAdminRooms,
+  fetchAdminRoomsForSelection,
   fetchAdminTransport,
   getGuestSiteUrl,
   postAdminBookingMessage,
-  primaryStaySlugFromSelection,
   updateBookingAssignment,
   type AdminBooking,
   type BookingStatus,
@@ -132,9 +131,8 @@ export function InquiryDrawer({
     setAssignGuideId(inquiry.guideId ?? "");
     setAssignVehicleId(inquiry.vehicleId ?? "");
     setAssignError(null);
-    const staySlug = primaryStaySlugFromSelection(inquiry.selection, packages);
     void Promise.all([
-      fetchAdminRooms(staySlug ?? undefined),
+      fetchAdminRoomsForSelection(inquiry.selection, packages),
       fetchAdminGuides(),
       fetchAdminTransport(),
     ])
@@ -328,6 +326,9 @@ export function InquiryDrawer({
                   }
                   className="admin-input mt-1.5 capitalize disabled:opacity-60"
                 >
+                  {!BOOKING_STATUSES.includes(statusOf(inquiry)) ? (
+                    <option value={statusOf(inquiry)}>{statusOf(inquiry)}</option>
+                  ) : null}
                   {BOOKING_STATUSES.map((value) => (
                     <option key={value} value={value}>
                       {value}
@@ -483,6 +484,11 @@ export function InquiryDrawer({
                       className="admin-input mt-1 disabled:opacity-60"
                     >
                       <option value="">—</option>
+                      {assignRoomId && !rooms.some((room) => room.id === assignRoomId) ? (
+                        <option value={assignRoomId}>
+                          Current · {assignRoomId} (not in filtered list)
+                        </option>
+                      ) : null}
                       {rooms.map((room) => (
                         <option key={room.id} value={room.id}>
                           {room.name} · {room.staySlug}
@@ -499,6 +505,11 @@ export function InquiryDrawer({
                       className="admin-input mt-1 disabled:opacity-60"
                     >
                       <option value="">—</option>
+                      {assignGuideId && !guides.some((guide) => guide.id === assignGuideId) ? (
+                        <option value={assignGuideId}>
+                          Current · {assignGuideId} (not in list)
+                        </option>
+                      ) : null}
                       {guides.map((guide) => (
                         <option key={guide.id} value={guide.id}>
                           {guide.name}
@@ -515,6 +526,12 @@ export function InquiryDrawer({
                       className="admin-input mt-1 disabled:opacity-60"
                     >
                       <option value="">—</option>
+                      {assignVehicleId &&
+                      !vehicles.some((vehicle) => vehicle.id === assignVehicleId) ? (
+                        <option value={assignVehicleId}>
+                          Current · {assignVehicleId} (not in list)
+                        </option>
+                      ) : null}
                       {vehicles.map((vehicle) => (
                         <option key={vehicle.id} value={vehicle.id}>
                           {vehicle.label}
