@@ -31,8 +31,8 @@ const ALERT_SEVERITY_ITEMS = [
 function emptyForm(): AppAlertRequest {
   return {
     kind: "travel",
-    title: { en: "", my: "" },
-    body: { en: "", my: "" },
+    title: { en: "", my: "", vi: "" },
+    body: { en: "", my: "", vi: "" },
     startDate: "",
     endDate: "",
     severity: "info",
@@ -43,8 +43,8 @@ function emptyForm(): AppAlertRequest {
 function fromRow(row: AppAlert): AppAlertRequest {
   return {
     kind: (row.kind === "holiday" || row.kind === "ops" ? row.kind : "travel") as AppAlertRequest["kind"],
-    title: { en: row.title.en ?? "", my: row.title.my ?? "", vi: row.title.vi ?? undefined },
-    body: { en: row.body.en ?? "", my: row.body.my ?? "", vi: row.body.vi ?? undefined },
+    title: { en: row.title.en ?? "", my: row.title.my ?? "", vi: row.title.vi ?? "" },
+    body: { en: row.body.en ?? "", my: row.body.my ?? "", vi: row.body.vi ?? "" },
     startDate: row.startDate,
     endDate: row.endDate,
     severity: row.severity === "warn" ? "warn" : "info",
@@ -330,6 +330,19 @@ export function AlertsPanel({
                 }
               />
             </label>
+            <label className="block text-xs font-medium text-[var(--ink-soft)]">
+              {adminCopy.alertsTitleVi}
+              <input
+                className="admin-input mt-1"
+                value={form.title.vi ?? ""}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    title: { ...prev.title, vi: event.target.value },
+                  }))
+                }
+              />
+            </label>
             <label className="block text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
               {adminCopy.alertsBodyEn}
               <textarea
@@ -354,6 +367,19 @@ export function AlertsPanel({
                   setForm((prev) => ({
                     ...prev,
                     body: { ...prev.body, my: event.target.value },
+                  }))
+                }
+              />
+            </label>
+            <label className="block text-xs font-medium text-[var(--ink-soft)] sm:col-span-2">
+              {adminCopy.alertsBodyVi}
+              <textarea
+                className="admin-input mt-1 min-h-[4.5rem]"
+                value={form.body.vi ?? ""}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    body: { ...prev.body, vi: event.target.value },
                   }))
                 }
               />

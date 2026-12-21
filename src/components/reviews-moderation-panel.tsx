@@ -46,7 +46,7 @@ export function ReviewsModerationPanel({
   readOnly?: boolean;
   onChanged: () => void;
 }) {
-  const [slugFilter, setSlugFilter] = useState<string>("");
+  const [slugFilter, setSlugFilter] = useState<string>("all");
   const [publishedFilter, setPublishedFilter] = useState<"all" | "published" | "draft">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<StayReviewUpsert>(() => emptyForm(stays[0]?.slug ?? ""));
@@ -59,19 +59,19 @@ export function ReviewsModerationPanel({
   );
   const stayPickItems = useMemo(
     () => [
-      { value: "", label: adminCopy.reviewsAllStays },
+      { value: "all", label: adminCopy.reviewsAllStays },
       ...stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
     ],
     [stays],
   );
-  const stayFormItems = useMemo(
-    () => stays.map((stay) => ({ value: stay.slug, label: stay.title.en })),
-    [stays],
-  );
+  const stayFormItems = useMemo(() => {
+    if (stays.length === 0) return [{ value: "__none__", label: "No stays loaded" }];
+    return stays.map((stay) => ({ value: stay.slug, label: stay.title.en }));
+  }, [stays]);
 
   const visible = useMemo(() => {
     let list = reviews;
-    if (slugFilter) list = list.filter((row) => row.slug === slugFilter);
+    if (slugFilter !== "all") list = list.filter((row) => row.slug === slugFilter);
     if (publishedFilter === "published") list = list.filter((row) => row.published);
     if (publishedFilter === "draft") list = list.filter((row) => !row.published);
     return list;
@@ -79,7 +79,7 @@ export function ReviewsModerationPanel({
 
   function beginCreate() {
     setEditingId(null);
-    setForm(emptyForm(slugFilter || stays[0]?.slug || ""));
+    setForm(emptyForm(slugFilter !== "all" ? slugFilter : stays[0]?.slug || ""));
     setError(null);
   }
 
@@ -195,7 +195,7 @@ export function ReviewsModerationPanel({
               </SelectTrigger>
               <SelectContent>
                 {stayPickItems.map((item) => (
-                  <SelectItem key={item.value || "__all__"} value={item.value}>
+                  <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>
                 ))}
@@ -205,7 +205,7 @@ export function ReviewsModerationPanel({
           <button
             type="button"
             className="admin-btn admin-btn-primary"
-            disabled={readOnly || busy}
+            disabled={readOnly || busy || stays.length === 0}
             onClick={beginCreate}
           >
             {adminCopy.reviewsAdd}
@@ -220,7 +220,7 @@ export function ReviewsModerationPanel({
       ) : null}
 
       <fieldset
-        disabled={readOnly || busy}
+        disabled={readOnly || busy || stays.length === 0}
         title={readOnly ? adminCopy.viewerControlHint : undefined}
         className="mt-4 grid gap-3 border-0 p-0 lg:grid-cols-2"
       >
@@ -228,11 +228,16 @@ export function ReviewsModerationPanel({
           <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
             {adminCopy.reviewsStayLabel}
             <Select
-              required
+              required={stays.length > 0}
               items={stayFormItems}
-              value={form.slug || null}
+              value={
+                stays.length === 0
+                  ? "__none__"
+                  : form.slug || stays[0]?.slug || null
+              }
+              disabled={stays.length === 0}
               onValueChange={(value) => {
-                if (value == null) return;
+                if (value == null || value === "__none__") return;
                 setForm((prev) => ({ ...prev, slug: value }));
               }}
             >
@@ -241,7 +246,12 @@ export function ReviewsModerationPanel({
               </SelectTrigger>
               <SelectContent>
                 {stayFormItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value} title={item.label}>
+                  <SelectItem
+                    key={item.value}
+                    value={item.value}
+                    title={item.label}
+                    disabled={item.value === "__none__"}
+                  >
                     {item.label}
                   </SelectItem>
                 ))}

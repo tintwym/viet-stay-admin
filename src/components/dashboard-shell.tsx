@@ -13,6 +13,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Map,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -32,6 +33,7 @@ export type DashboardSection =
   | "homestays"
   | "rooms"
   | "packages"
+  | "tours"
   | "schedule"
   | "guides"
   | "transport"
@@ -50,6 +52,7 @@ const SECTION_TITLE: Record<DashboardSection, string> = {
   homestays: "Homestay Management",
   rooms: "Room Management",
   packages: "Trip Package Management",
+  tours: "Tour Catalog",
   schedule: "Trip Schedule Management",
   guides: "Tour Guide Management",
   transport: "Transportation Management",
@@ -163,6 +166,11 @@ export function DashboardShell({
       id: "packages",
       label: "Packages",
       icon: <Package className="size-4 shrink-0" aria-hidden />,
+    },
+    {
+      id: "tours",
+      label: "Tours",
+      icon: <Map className="size-4 shrink-0" aria-hidden />,
     },
     {
       id: "schedule",

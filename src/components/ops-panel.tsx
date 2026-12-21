@@ -7,7 +7,6 @@ import { AlertsPanel } from "@/components/alerts-panel";
 import { CreditsPanel } from "@/components/credits-panel";
 import { ExpensesPanel } from "@/components/expenses-panel";
 import { GuidesPanel } from "@/components/guides-panel";
-import { PromosPanel } from "@/components/promos-panel";
 import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
 import { RoomsPanel } from "@/components/rooms-panel";
 import { PackageEditor } from "@/components/package-editor";
@@ -128,28 +127,22 @@ function FinanceOverviewStrip({ refreshKey }: { refreshKey: number }) {
           {error}
         </p>
       ) : null}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <OverviewStat
           label="Deposits paid"
-          value={
-            overview
-              ? `${overview.depositsPaidCount} · $${overview.depositsPaidUsd.toLocaleString()}`
-              : "—"
-          }
+          value={overview != null ? String(overview.depositsPaidCount) : "—"}
         />
         <OverviewStat
-          label="Open support tickets"
-          value={overview != null ? String(overview.ticketsOpen) : "—"}
+          label="Deposit volume"
+          value={
+            overview != null ? `$${overview.depositsPaidUsd.toLocaleString()}` : "—"
+          }
         />
         <OverviewStat
           label="Pending expenses"
           value={
             overview != null ? `$${overview.expensesPendingUsd.toLocaleString()}` : "—"
           }
-        />
-        <OverviewStat
-          label="Open inquiries"
-          value={overview != null ? String(overview.inquiriesOpen) : "—"}
         />
       </div>
     </section>
@@ -168,7 +161,6 @@ function OverviewStat({ label, value }: { label: string; value: string }) {
 function showOps(focus: OpsFocus, id: Exclude<OpsFocus, "all" | "schedule" | "promotions">) {
   if (focus === "all") return true;
   if (focus === "schedule") return id === "calendar" || id === "departures";
-  if (focus === "packages") return id === "packages" || id === "tours";
   if (focus === "promotions") return false;
   return focus === id;
 }
@@ -527,6 +519,7 @@ export function OpsPanel({
     { id: "ops-reviews", label: adminCopy.opsNavReviews },
     { id: "ops-finance", label: adminCopy.opsNavFinance },
     { id: "ops-support", label: adminCopy.opsNavSupport },
+    { id: "ops-alerts", label: adminCopy.opsNavAlerts },
     { id: "ops-admins", label: adminCopy.opsNavAdmins },
   ] as const;
 
@@ -763,11 +756,19 @@ export function OpsPanel({
           className="contents"
         >
           {stayOptions.length === 0 ? (
-            <Select items={[]} value={null} disabled>
+            <Select
+              items={[{ value: "__none__", label: "No stays loaded" }]}
+              value="__none__"
+              disabled
+            >
               <SelectTrigger aria-label="Stay slug">
-                <SelectValue placeholder="No stays loaded" />
+                <SelectValue />
               </SelectTrigger>
-              <SelectContent />
+              <SelectContent>
+                <SelectItem value="__none__" disabled>
+                  No stays loaded
+                </SelectItem>
+              </SelectContent>
             </Select>
           ) : (
             <Select
@@ -904,11 +905,7 @@ export function OpsPanel({
       {showOps(focus, "finance") ? (
       <div id="ops-finance" className="scroll-mt-28 space-y-5">
         <FinanceOverviewStrip refreshKey={financeRefreshKey} />
-        <div id="ops-alerts" className="scroll-mt-28">
-          <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
-        </div>
         <ExpensesPanel readOnly={readOnly} onChanged={onChanged} />
-        {focus === "all" ? <PromosPanel readOnly={readOnly} onChanged={onChanged} /> : null}
         <CreditsPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
       ) : null}
@@ -1150,6 +1147,7 @@ export function OpsPanel({
       ) : null}
 
       {showOps(focus, "admins") ? (
+      <div id="ops-settings-stack" className="scroll-mt-28 space-y-5">
       <section id="ops-admins" className="admin-panel scroll-mt-28 p-5">
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           System Settings
@@ -1224,6 +1222,10 @@ export function OpsPanel({
           ) : null}
         </ul>
       </section>
+      <div id="ops-alerts" className="scroll-mt-28">
+        <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
+      </div>
+      </div>
       ) : null}
 
       {catalogDraft?.kind === "package" ? (

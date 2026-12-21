@@ -19,9 +19,11 @@ import type { DashboardSection } from "@/components/dashboard-shell";
 
 export function DashboardOverview({
   onNavigate,
+  onOpenInquiries,
   refreshKey = 0,
 }: {
   onNavigate: (section: DashboardSection) => void;
+  onOpenInquiries?: (filter: "new" | "confirmed" | "all") => void;
   /** Bump when shell Refresh runs so overview refetches. */
   refreshKey?: number;
 }) {
@@ -83,7 +85,7 @@ export function DashboardOverview({
           label: "Tours",
           value: data.tours,
           icon: Map,
-          section: "packages" as const,
+          section: "tours" as const,
         },
         {
           label: "Packages",
@@ -96,6 +98,7 @@ export function DashboardOverview({
           value: data.inquiriesOpen,
           icon: Inbox,
           section: "inquiries" as const,
+          inquiryFilter: "new" as const,
           hint: `${data.inquiriesAll} total`,
         },
         {
@@ -103,6 +106,7 @@ export function DashboardOverview({
           value: data.inquiriesConfirmed,
           icon: Ticket,
           section: "inquiries" as const,
+          inquiryFilter: "confirmed" as const,
         },
         {
           label: "Deposits paid",
@@ -221,7 +225,17 @@ export function DashboardOverview({
               <button
                 key={card.label}
                 type="button"
-                onClick={() => onNavigate(card.section)}
+                onClick={() => {
+                  if (
+                    "inquiryFilter" in card &&
+                    card.inquiryFilter &&
+                    onOpenInquiries
+                  ) {
+                    onOpenInquiries(card.inquiryFilter);
+                    return;
+                  }
+                  onNavigate(card.section);
+                }}
                 className="rounded-2xl border border-[var(--line)] bg-white px-4 py-3 text-left transition hover:border-[var(--jade)]/40"
               >
                 <div className="flex items-center justify-between gap-2">

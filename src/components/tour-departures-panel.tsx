@@ -238,10 +238,15 @@ export function TourDeparturesPanel({
         <div className="flex min-w-[14rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
           {adminCopy.tourDeparturesPickTour}
           <Select
-            items={tourSelectItems}
-            value={tourSlug || null}
+            items={
+              tourSelectItems.length > 0
+                ? tourSelectItems
+                : [{ value: "__none__", label: "No tours loaded" }]
+            }
+            value={tourSelectItems.length > 0 ? tourSlug || null : "__none__"}
+            disabled={tourSelectItems.length === 0}
             onValueChange={(value) => {
-              if (value == null) return;
+              if (value == null || value === "__none__") return;
               setTourSlug(value);
               resetForm();
               setForm(emptyForm(value));
@@ -251,11 +256,17 @@ export function TourDeparturesPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {tourSelectItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
+              {tourSelectItems.length === 0 ? (
+                <SelectItem value="__none__" disabled>
+                  No tours loaded
                 </SelectItem>
-              ))}
+              ) : (
+                tourSelectItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         </div>

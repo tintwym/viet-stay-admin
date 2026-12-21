@@ -123,7 +123,7 @@ export function RoomsPanel({
   );
 
   const stayFormItems = useMemo(() => {
-    if (stays.length === 0) return [{ value: "", label: "No stays" }];
+    if (stays.length === 0) return [{ value: "__none__", label: "No stays loaded" }];
     return stays.map((stay) => ({ value: stay.slug, label: stay.title.en }));
   }, [stays]);
 
@@ -342,19 +342,28 @@ export function RoomsPanel({
             Stay
             <Select
               items={stayFormItems}
-              value={form.staySlug || null}
+              value={
+                stays.length === 0
+                  ? "__none__"
+                  : form.staySlug || stays[0]?.slug || null
+              }
+              disabled={stays.length === 0}
               onValueChange={(value) => {
-                if (value == null) return;
+                if (value == null || value === "__none__") return;
                 setForm((prev) => ({ ...prev, staySlug: value }));
               }}
-              required
+              required={stays.length > 0}
             >
               <SelectTrigger aria-label="Room stay">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {stayFormItems.map((item) => (
-                  <SelectItem key={item.value || "__none__"} value={item.value}>
+                  <SelectItem
+                    key={item.value}
+                    value={item.value}
+                    disabled={item.value === "__none__"}
+                  >
                     {item.label}
                   </SelectItem>
                 ))}

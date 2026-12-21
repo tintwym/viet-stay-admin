@@ -589,7 +589,11 @@ export default function AdminHomePage() {
 
             {section === "overview" ? (
               <div className="space-y-5">
-                <DashboardOverview onNavigate={setSection} refreshKey={tick} />
+                <DashboardOverview
+                  onNavigate={setSection}
+                  onOpenInquiries={openInquiries}
+                  refreshKey={tick}
+                />
                 <FunnelPanel bookings={bookings} labels={labels} />
 
                 {counts.new > 0 ? (
@@ -804,6 +808,7 @@ export default function AdminHomePage() {
             {section === "homestays" ||
             section === "rooms" ||
             section === "packages" ||
+            section === "tours" ||
             section === "schedule" ||
             section === "guides" ||
             section === "transport" ||
@@ -828,17 +833,19 @@ export default function AdminHomePage() {
                         ? "rooms"
                         : section === "packages"
                           ? "packages"
-                          : section === "schedule"
-                            ? "schedule"
-                            : section === "guides"
-                              ? "guides"
-                              : section === "transport"
-                                ? "transport"
-                                : section === "finance"
-                                  ? "finance"
-                                  : section === "reviews"
-                                    ? "reviews"
-                                    : "admins"
+                          : section === "tours"
+                            ? "tours"
+                            : section === "schedule"
+                              ? "schedule"
+                              : section === "guides"
+                                ? "guides"
+                                : section === "transport"
+                                  ? "transport"
+                                  : section === "finance"
+                                    ? "finance"
+                                    : section === "reviews"
+                                      ? "reviews"
+                                      : "admins"
                   }
                   onChanged={() => setTick((n) => n + 1)}
                   onOpenInquiry={openInquiryById}

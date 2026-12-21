@@ -96,7 +96,7 @@ export function PromosPanel({
     <section className="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--ink)]">Promos & price alerts</h2>
+          <h2 className="text-lg font-semibold text-[var(--ink)]">Promotion & Coupons</h2>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">
             Guest account codes and watchlists for catalog items.
           </p>
