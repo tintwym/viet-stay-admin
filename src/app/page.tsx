@@ -243,6 +243,9 @@ export default function AdminHomePage() {
       });
 
       if (unauthorized) {
+        active = false;
+        resetSession();
+        setConsoleStatusHint(null);
         setError(failures[0]?.message ?? "Unauthorized");
         setAdminToken(null);
         return;

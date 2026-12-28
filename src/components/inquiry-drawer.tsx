@@ -33,6 +33,7 @@ import {
   type TransportVehicle,
   type TravelPackage,
 } from "@/lib/api";
+import { MmqrBooking } from "@/components/mmqr-booking";
 import { StatusBadge } from "@/components/status-badge";
 import {
   Select,
@@ -502,6 +503,13 @@ export function InquiryDrawer({
                   />
                   {adminCopy.depositRequestedLabel}
                 </label>
+                <MmqrBooking
+                  key={inquiry.id}
+                  booking={inquiry}
+                  readOnly={readOnly}
+                  disabled={saving}
+                  onBookingUpdated={onAssignmentSaved}
+                />
               </div>
 
               <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">

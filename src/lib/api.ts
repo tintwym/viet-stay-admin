@@ -619,6 +619,82 @@ export function updateBookingStatus(
   });
 }
 
+export type StripeAdminStatus = {
+  enabled: boolean;
+  publishableKeySet: boolean;
+  webhookSet: boolean;
+  mode: "off" | "test" | "live";
+  depositAmountUsd: number;
+};
+
+export function fetchStripeAdminStatus() {
+  return request<StripeAdminStatus>("/api/admin/stripe/status");
+}
+
+export type MmqrSettings = {
+  enabled: boolean;
+  merchantName: string;
+  qrImage: string;
+  walletLabel: string;
+  walletPhone: string;
+  mmkPerUsd: number;
+};
+
+export type MmqrPayment = {
+  bookingId: string;
+  reference: string;
+  amountMmk: number;
+  mmkPerUsd: number;
+  status: "awaiting" | "review" | "rejected" | "paid";
+  transactionId: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  rejectReason: string | null;
+  updatedAt: string;
+};
+
+export type MmqrAdminView = {
+  configured: boolean;
+  suggestedMmk: number;
+  payment: MmqrPayment | null;
+  proofImage: string | null;
+  booking: AdminBooking;
+};
+
+export function fetchMmqrSettings() {
+  return request<MmqrSettings>("/api/admin/mmqr/settings");
+}
+
+export function updateMmqrSettings(settings: MmqrSettings) {
+  return request<MmqrSettings>("/api/admin/mmqr/settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+  });
+}
+
+export function fetchMmqrPayments() {
+  return request<MmqrPayment[]>("/api/admin/mmqr/payments");
+}
+
+export function fetchBookingMmqr(id: string) {
+  return request<MmqrAdminView>(`/api/admin/bookings/${encodeURIComponent(id)}/mmqr`);
+}
+
+export function setBookingMmqrAmount(id: string, amountMmk: number) {
+  return request<MmqrAdminView>(`/api/admin/bookings/${encodeURIComponent(id)}/mmqr`, {
+    method: "PUT",
+    body: JSON.stringify({ amountMmk }),
+  });
+}
+
+export function reviewBookingMmqr(id: string, action: "approve" | "reject", reason?: string) {
+  return request<MmqrAdminView>(`/api/admin/bookings/${encodeURIComponent(id)}/mmqr/review`, {
+    method: "POST",
+    body: JSON.stringify({ action, reason }),
+  });
+}
+
 export function createBookingGuestShare(id: string) {
   return request<{ token: string; path: string }>(
     `/api/admin/bookings/${encodeURIComponent(id)}/guest-share`,

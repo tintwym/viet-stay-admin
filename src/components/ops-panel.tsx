@@ -5,6 +5,8 @@ import { CalendarDayPanel } from "@/components/calendar-day-panel";
 import { CatalogEditor } from "@/components/catalog-editor";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { CreditsPanel } from "@/components/credits-panel";
+import { MmqrPanel } from "@/components/mmqr-panel";
+import { StripePanel } from "@/components/stripe-panel";
 import { ExpensesPanel } from "@/components/expenses-panel";
 import { GuidesPanel } from "@/components/guides-panel";
 import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
@@ -104,7 +106,7 @@ export type OpsFocus =
   | "admins"
   | "promotions";
 
-function FinanceOverviewStrip({ refreshKey }: { refreshKey: number }) {
+function FinanceOverviewStrip({ refreshKey }: { refreshKey: string }) {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -904,7 +906,9 @@ export function OpsPanel({
 
       {showOps(focus, "finance") ? (
       <div id="ops-finance" className="scroll-mt-28 space-y-5">
-        <FinanceOverviewStrip refreshKey={financeRefreshKey} />
+        <FinanceOverviewStrip refreshKey={`${financeRefreshKey}:${bookings.filter((item) => item.depositStatus === "paid").length}`} />
+        <StripePanel />
+        <MmqrPanel bookings={bookings} readOnly={readOnly} onOpenInquiry={onOpenInquiry} />
         <ExpensesPanel readOnly={readOnly} onChanged={onChanged} />
         <CreditsPanel readOnly={readOnly} onChanged={onChanged} />
       </div>
