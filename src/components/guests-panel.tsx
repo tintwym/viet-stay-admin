@@ -93,11 +93,6 @@ export function GuestsPanel({
   }, [redemptions, detailGuest]);
 
   useEffect(() => {
-    if (!highlightGuestId) return;
-    setQuery("");
-  }, [highlightGuestId]);
-
-  useEffect(() => {
     if (!highlightGuestId || query.trim()) return;
     highlightRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     const timer = window.setTimeout(() => onClearHighlight?.(), 4000);

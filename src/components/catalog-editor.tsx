@@ -58,11 +58,8 @@ function ImageUrlField({
   onChange: (next: string) => void;
 }) {
   const { valid, hint } = assessImageUrl(value);
-  const [broken, setBroken] = useState(false);
-
-  useEffect(() => {
-    setBroken(false);
-  }, [value]);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const broken = brokenUrl === value;
 
   const showPreview = value.trim().length > 0 && valid && !broken;
 
@@ -91,7 +88,7 @@ function ImageUrlField({
               src={value.trim()}
               alt=""
               className="aspect-[16/10] w-full object-cover"
-              onError={() => setBroken(true)}
+              onError={() => setBrokenUrl(value)}
             />
           ) : (
             <div className="flex aspect-[16/10] flex-col items-center justify-center gap-1 px-4 text-center text-xs text-[var(--ink-soft)]">
@@ -107,11 +104,8 @@ function ImageUrlField({
 
 function PhotoThumb({ url }: { url: string }) {
   const { valid } = assessImageUrl(url);
-  const [broken, setBroken] = useState(false);
-
-  useEffect(() => {
-    setBroken(false);
-  }, [url]);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const broken = brokenUrl === url;
 
   if (!url.trim() || !valid || broken) {
     return (
@@ -127,7 +121,7 @@ function PhotoThumb({ url }: { url: string }) {
       src={url.trim()}
       alt=""
       className="size-10 shrink-0 rounded-md border border-[var(--line)] object-cover"
-      onError={() => setBroken(true)}
+      onError={() => setBrokenUrl(url)}
     />
   );
 }
@@ -364,6 +358,7 @@ export function CatalogEditor({
   useEffect(() => {
     if (kind === "tour") {
       const next = (initial as Tour | null) ?? emptyTour();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs form state with its inputs
       setTour(next);
       setInclusionsText(localizedToLines(next.inclusions ?? []));
       setItineraryText(JSON.stringify(next.itinerary ?? [], null, 2));

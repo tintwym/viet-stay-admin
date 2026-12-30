@@ -18,8 +18,6 @@ export function NotifyChannelsPanel() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     void fetchNotifyChannels()
       .then((data) => {
         if (!cancelled) setStatus(data);

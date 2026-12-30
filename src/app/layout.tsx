@@ -1,22 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { BrandSplash } from "@/components/brand-splash";
-import { DesktopOnlyGate } from "@/components/desktop-only-gate";
 import "./globals.css";
 
-const display = Fraunces({
-  variable: "--font-display",
-  subsets: ["latin"],
-  axes: ["SOFT", "WONK", "opsz"],
-});
-
-const body = Manrope({
-  variable: "--font-body",
-  subsets: ["latin", "latin-ext"],
-});
+const display = Plus_Jakarta_Sans({ variable: "--font-display", subsets: ["latin", "vietnamese"] });
+const body = DM_Sans({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
+const mono = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 export const viewport: Viewport = {
-  width: 1280,
+  width: "device-width",
   initialScale: 1,
 };
 
@@ -25,7 +17,7 @@ export const metadata: Metadata = {
     default: "An Việt Admin",
     template: "%s · An Việt Admin",
   },
-  description: "Host console for An Việt inquiries and trip plans",
+  description: "Admin panel for An Việt homestays, trips, and bookings",
   icons: {
     icon: [
       { url: "/favicon.ico" },
@@ -44,10 +36,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full`}>
-      <body className="min-h-full font-[family-name:var(--font-body),system-ui,sans-serif]">
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} h-full`}>
+      <body className="min-h-full antialiased font-[family-name:var(--font-body),system-ui,sans-serif]">
         <BrandSplash />
-        <DesktopOnlyGate>{children}</DesktopOnlyGate>
+        {children}
       </body>
     </html>
   );

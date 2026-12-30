@@ -17,10 +17,13 @@ export function MmqrPanel({
   bookings,
   readOnly = false,
   onOpenInquiry,
+  reviewOnly = false,
 }: {
   bookings: AdminBooking[];
   readOnly?: boolean;
   onOpenInquiry?: (id: string) => void;
+  /** Lists only proofs awaiting review and hides the setup controls. */
+  reviewOnly?: boolean;
 }) {
   const [settings, setSettings] = useState<MmqrSettings | null>(null);
   const [rate, setRate] = useState("");
@@ -39,13 +42,14 @@ export function MmqrPanel({
   }, []);
 
   useEffect(() => {
+    if (reviewOnly) return;
     fetchMmqrSettings()
       .then((next) => {
         setSettings(next);
         setRate(next.mmkPerUsd > 0 ? String(next.mmkPerUsd) : "");
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Could not load MMQR settings"));
-  }, []);
+  }, [reviewOnly]);
 
   useEffect(() => {
     loadPayments();
@@ -93,6 +97,7 @@ export function MmqrPanel({
   const needsReview = (payment: MmqrPayment) =>
     payment.status === "review" && mmqrStatusLabel(payment, byId.get(payment.bookingId)) === "Needs review";
   const pending = payments.filter(needsReview).length;
+  const shown = reviewOnly ? payments.filter((payment) => payment.status === "review") : payments;
 
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm">
@@ -102,7 +107,9 @@ export function MmqrPanel({
             MMQR deposits{pending > 0 ? ` · ${pending} to review` : ""}
           </h2>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">
-            Guests pay with your MMQR and upload proof. You confirm each transfer on the booking.
+            {reviewOnly
+              ? "MMQR proofs submitted earlier are waiting for review. Confirm or reject each transfer."
+              : "Guests pay with your MMQR and upload proof. You confirm each transfer on the booking."}
           </p>
         </div>
         <button
@@ -133,7 +140,7 @@ export function MmqrPanel({
             </tr>
           </thead>
           <tbody>
-            {[...payments].sort((x, y) => Number(needsReview(y)) - Number(needsReview(x))).map((payment) => {
+            {[...shown].sort((x, y) => Number(needsReview(y)) - Number(needsReview(x))).map((payment) => {
               const booking = byId.get(payment.bookingId);
               return (
                 <tr key={payment.bookingId} className="border-t border-[var(--line)]">
@@ -160,10 +167,10 @@ export function MmqrPanel({
                 </tr>
               );
             })}
-            {payments.length === 0 ? (
+            {shown.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-4 text-[var(--ink-soft)]">
-                  No MMQR deposits yet.
+                  {reviewOnly ? "No MMQR proofs awaiting review." : "No MMQR deposits yet."}
                 </td>
               </tr>
             ) : null}

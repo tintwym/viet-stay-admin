@@ -124,6 +124,7 @@ export function InquiryDrawer({
   useBodyScrollLock(open);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs form state with its inputs
     setHostNotes(inquiry?.hostItineraryNotes ?? "");
     setShareNote(null);
     setReply("");
@@ -140,6 +141,7 @@ export function InquiryDrawer({
 
   useEffect(() => {
     if (!inquiry?.id) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs form state with its inputs
     setAssignRoomId(inquiry.roomId ?? "");
     setAssignGuideId(inquiry.guideId ?? "");
     setAssignVehicleId(inquiry.vehicleId ?? "");
@@ -323,8 +325,8 @@ export function InquiryDrawer({
         aria-label={adminCopy.inquiryDetailAria}
         aria-labelledby={titleId}
         aria-hidden={!open}
-        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] shadow-[-24px_0_60px_-28px_rgba(18,63,54,0.45)] transition-transform duration-200 ${
-          open ? "translate-x-0" : "translate-x-full pointer-events-none"
+        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_35%,white)] transition-transform duration-200 ${
+          open ? "translate-x-0 shadow-[-24px_0_60px_-28px_rgba(18,63,54,0.45)]" : "translate-x-full pointer-events-none"
         }`}
       >
         {inquiry ? (

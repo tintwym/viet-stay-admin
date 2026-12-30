@@ -60,27 +60,30 @@ export function AlertsPanel({
   onChanged?: () => void;
 }) {
   const [rows, setRows] = useState<AppAlert[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<AppAlertRequest>(emptyForm);
 
-  const load = useCallback(async () => {
+  const fetchRows = useCallback(
+    () =>
+      fetchAdminAlerts()
+        .then(setRows)
+        .catch((err) => setError(err instanceof Error ? err.message : adminCopy.alertsLoadFailed))
+        .finally(() => setLoading(false)),
+    [],
+  );
+
+  const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    try {
-      setRows(await fetchAdminAlerts());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : adminCopy.alertsLoadFailed);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return fetchRows();
+  }, [fetchRows]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void fetchRows();
+  }, [fetchRows]);
 
   function startEdit(row: AppAlert) {
     setEditingId(row.id);

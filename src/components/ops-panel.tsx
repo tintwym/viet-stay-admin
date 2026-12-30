@@ -1,20 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { CalendarDayPanel } from "@/components/calendar-day-panel";
-import { CatalogEditor } from "@/components/catalog-editor";
-import { AlertsPanel } from "@/components/alerts-panel";
-import { CreditsPanel } from "@/components/credits-panel";
-import { MmqrPanel } from "@/components/mmqr-panel";
-import { StripePanel } from "@/components/stripe-panel";
-import { ExpensesPanel } from "@/components/expenses-panel";
-import { GuidesPanel } from "@/components/guides-panel";
-import { ReviewsModerationPanel } from "@/components/reviews-moderation-panel";
-import { RoomsPanel } from "@/components/rooms-panel";
-import { PackageEditor } from "@/components/package-editor";
-import { SupportTicketsPanel } from "@/components/support-tickets-panel";
-import { TourDeparturesPanel } from "@/components/tour-departures-panel";
-import { TransportPanel } from "@/components/transport-panel";
 import {
   Select,
   SelectContent,
@@ -23,23 +10,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  createAdminUser,
   createCalendarBlock,
   deleteCalendarBlock,
-  deleteHomestay,
-  deletePackage,
-  deleteTour,
-  fetchAdminOverview,
   homestaySlugsFromSelection,
   primaryStaySlugFromSelection,
   updateCalendarBlock,
-  type AdminOverview,
   type AdminBooking,
-  type AdminStayReview,
-  type AdminUser,
   type CalendarBlock,
   type Homestay,
-  type Tour,
   type TravelPackage,
 } from "@/lib/api";
 import {
@@ -47,150 +25,29 @@ import {
   buildMonthGrid,
   buildNextDays,
   dayInNightRange,
+  isoDateLocal,
 } from "@/lib/calendar";
 import { statusOf } from "@/lib/format";
 import { adminCopy } from "@/lib/ui-copy";
 
-type CatalogDraft =
-  | { kind: "tour"; item: Tour | null }
-  | { kind: "homestay"; item: Homestay | null }
-  | { kind: "package"; item: TravelPackage | null }
-  | null;
-
 type StayCalendarFilter = "all" | string;
-
-const HOMESTAY_OPS_FILTER_ITEMS = [
-  { value: "all", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-];
-const HOMESTAY_FEATURED_FILTER_ITEMS = [
-  { value: "all", label: "All" },
-  { value: "featured", label: "Featured only" },
-];
-const PACKAGE_INQUIRY_FILTER_ITEMS = [
-  { value: "all", label: "All" },
-  { value: "open", label: "Open" },
-  { value: "closed", label: "Closed" },
-];
-const ADMIN_ROLE_ITEMS = [
-  { value: "owner", label: "owner" },
-  { value: "ops", label: "ops" },
-  { value: "viewer", label: "viewer" },
-];
-
-function duplicatePackageSlug(source: string, taken: Set<string>) {
-  let candidate = `${source}-copy`;
-  let n = 2;
-  while (taken.has(candidate)) {
-    candidate = `${source}-copy-${n}`;
-    n += 1;
-  }
-  return candidate;
-}
-
-export type OpsFocus =
-  | "all"
-  | "calendar"
-  | "reviews"
-  | "departures"
-  | "schedule"
-  | "finance"
-  | "guides"
-  | "transport"
-  | "support"
-  | "rooms"
-  | "homestays"
-  | "packages"
-  | "tours"
-  | "admins"
-  | "promotions";
-
-function FinanceOverviewStrip({ refreshKey }: { refreshKey: string }) {
-  const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void fetchAdminOverview()
-      .then(setOverview)
-      .catch((err) => {
-        setOverview(null);
-        setError(err instanceof Error ? err.message : "Could not load overview");
-      });
-  }, [refreshKey]);
-
-  return (
-    <section className="admin-panel p-4">
-      <h2 className="font-[family-name:var(--font-display),serif] text-lg text-[var(--jade-deep)]">
-        Finance overview
-      </h2>
-      {error ? (
-        <p className="admin-error-banner mt-2" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <OverviewStat
-          label="Deposits paid"
-          value={overview != null ? String(overview.depositsPaidCount) : "—"}
-        />
-        <OverviewStat
-          label="Deposit volume"
-          value={
-            overview != null ? `$${overview.depositsPaidUsd.toLocaleString()}` : "—"
-          }
-        />
-        <OverviewStat
-          label="Pending expenses"
-          value={
-            overview != null ? `$${overview.expensesPendingUsd.toLocaleString()}` : "—"
-          }
-        />
-      </div>
-    </section>
-  );
-}
-
-function OverviewStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2.5">
-      <p className="text-[11px] tracking-wide text-[var(--ink-soft)] uppercase">{label}</p>
-      <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--ink)]">{value}</p>
-    </div>
-  );
-}
-
-function showOps(focus: OpsFocus, id: Exclude<OpsFocus, "all" | "schedule" | "promotions">) {
-  if (focus === "all") return true;
-  if (focus === "schedule") return id === "calendar" || id === "departures";
-  if (focus === "promotions") return false;
-  return focus === id;
-}
 
 export function OpsPanel({
   blocks,
   bookings,
-  tours,
   stays,
   packages,
-  admins,
-  stayReviews,
   labels,
   readOnly = false,
-  focus = "all",
   onChanged,
   onOpenInquiry,
 }: {
   blocks: CalendarBlock[];
   bookings: AdminBooking[];
-  tours: Tour[];
   stays: Homestay[];
   packages: TravelPackage[];
-  admins: AdminUser[];
-  stayReviews: AdminStayReview[];
   labels: Record<string, string>;
   readOnly?: boolean;
-  focus?: OpsFocus;
   onChanged: () => void;
   onOpenInquiry?: (id: string) => void;
 }) {
@@ -226,13 +83,6 @@ export function OpsPanel({
   const [viewMonth, setViewMonth] = useState(now.getMonth());
   const [stayCalendarFilter, setStayCalendarFilter] = useState<StayCalendarFilter>("all");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [financeRefreshKey, setFinanceRefreshKey] = useState(0);
-
-  useEffect(() => {
-    if (focus === "finance" || focus === "all") {
-      setFinanceRefreshKey((n) => n + 1);
-    }
-  }, [focus]);
 
   const confirmedStays = useMemo(
     () =>
@@ -257,11 +107,6 @@ export function OpsPanel({
       }),
     [viewYear, viewMonth],
   );
-
-  const tourSlugs = useMemo(() => tours.map((tour) => tour.slug), [tours]);
-  const staySlugs = useMemo(() => stays.map((stay) => stay.slug), [stays]);
-  const packageSlugs = useMemo(() => new Set(packages.map((pkg) => pkg.slug)), [packages]);
-
   const calendarEventsByDay = useMemo(() => {
     const slugFilter =
       stayCalendarFilter === "all" ? null : stayCalendarFilter;
@@ -361,10 +206,12 @@ export function OpsPanel({
 
   function onCalendarDayClick(iso: string) {
     setSelectedDay(iso);
+    const nextDay = new Date(`${iso}T00:00:00`);
+    nextDay.setDate(nextDay.getDate() + 1);
     setBlockForm((prev) => ({
       ...prev,
       start: iso,
-      end: iso,
+      end: isoDateLocal(nextDay),
       slug:
         stayCalendarFilter === "all"
           ? prev.slug || stayOptions[0] || ""
@@ -378,39 +225,8 @@ export function OpsPanel({
     end: "",
     reason: "",
   });
-  const [adminForm, setAdminForm] = useState({
-    email: "",
-    password: "",
-    role: "ops",
-  });
-  const [catalogDraft, setCatalogDraft] = useState<CatalogDraft>(null);
-  const [homestayOpsFilter, setHomestayOpsFilter] = useState<"all" | "active" | "inactive">(
-    "all",
-  );
-  const [homestayFeaturedFilter, setHomestayFeaturedFilter] = useState<"all" | "featured">("all");
-  const [packageInquiryFilter, setPackageInquiryFilter] = useState<"all" | "open" | "closed">(
-    "all",
-  );
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const filteredStays = useMemo(() => {
-    return stays.filter((stay) => {
-      const ops = stay.opsStatus === "inactive" ? "inactive" : "active";
-      if (homestayOpsFilter !== "all" && ops !== homestayOpsFilter) return false;
-      if (homestayFeaturedFilter === "featured" && stay.featured !== true) return false;
-      return true;
-    });
-  }, [stays, homestayOpsFilter, homestayFeaturedFilter]);
-
-  const filteredPackages = useMemo(() => {
-    return packages.filter((pkg) => {
-      if (packageInquiryFilter === "open") return pkg.inquiryOpen !== false;
-      if (packageInquiryFilter === "closed") return pkg.inquiryOpen === false;
-      return true;
-    });
-  }, [packages, packageInquiryFilter]);
-
   function resetBlockForm() {
     setBlockForm({
       id: null,
@@ -429,7 +245,7 @@ export function OpsPanel({
       setError("Load stays before adding a calendar block");
       return;
     }
-    if (blockForm.end < blockForm.start) {
+    if (blockForm.end <= blockForm.start) {
       setError(adminCopy.blockRangeInvalid);
       return;
     }
@@ -472,81 +288,10 @@ export function OpsPanel({
     }
   }
 
-  async function onAdmin(event: FormEvent) {
-    event.preventDefault();
-    if (readOnly) return;
-    setBusy("admin");
-    setError(null);
-    try {
-      await createAdminUser(adminForm);
-      setAdminForm({ email: "", password: "", role: "ops" });
-      onChanged();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Admin create failed");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function removeCatalog(kind: "tour" | "homestay" | "package", slug: string) {
-    if (readOnly) return;
-    const label = kind === "tour" ? "tour" : kind === "homestay" ? "homestay" : "package";
-    if (
-      !window.confirm(
-        `Delete catalog override for ${label} “${slug}”? Seed entries revert; custom slugs disappear.`,
-      )
-    ) {
-      return;
-    }
-    setError(null);
-    try {
-      if (kind === "tour") await deleteTour(slug);
-      else if (kind === "homestay") await deleteHomestay(slug);
-      else await deletePackage(slug);
-      onChanged();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Delete failed");
-    }
-  }
-
-  const opsNav = [
-    { id: "ops-homestays", label: adminCopy.opsNavHomestays },
-    { id: "ops-rooms", label: adminCopy.opsNavRooms },
-    { id: "ops-packages", label: adminCopy.opsNavPackages },
-    { id: "ops-tours", label: adminCopy.opsNavTours },
-    { id: "ops-departures", label: adminCopy.opsNavDepartures },
-    { id: "ops-guides", label: adminCopy.opsNavGuides },
-    { id: "ops-transport", label: adminCopy.opsNavTransport },
-    { id: "ops-calendar", label: adminCopy.opsNavCalendar },
-    { id: "ops-reviews", label: adminCopy.opsNavReviews },
-    { id: "ops-finance", label: adminCopy.opsNavFinance },
-    { id: "ops-support", label: adminCopy.opsNavSupport },
-    { id: "ops-alerts", label: adminCopy.opsNavAlerts },
-    { id: "ops-admins", label: adminCopy.opsNavAdmins },
-  ] as const;
-
   return (
     <div className="admin-rise space-y-6">
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
-      {focus === "all" ? (
-        <nav
-          className="sticky top-[3.25rem] z-10 -mx-1 flex gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[color-mix(in_oklab,var(--mist)_88%,white)] px-2 py-2 backdrop-blur-md"
-          aria-label="Catalog and operations sections"
-        >
-          {opsNav.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-white hover:text-[var(--ink)]"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      ) : null}
-
-      {showOps(focus, "calendar") ? (
       <section id="ops-calendar" className="admin-panel scroll-mt-28 p-5">
         <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
           Calendar blocks
@@ -885,446 +630,6 @@ export function OpsPanel({
           ) : null}
         </ul>
       </section>
-      ) : null}
-
-      {showOps(focus, "reviews") ? (
-      <div id="ops-reviews" className="scroll-mt-28">
-        <ReviewsModerationPanel
-          stays={stays}
-          reviews={stayReviews}
-          readOnly={readOnly}
-          onChanged={onChanged}
-        />
-      </div>
-      ) : null}
-
-      {showOps(focus, "departures") ? (
-      <div id="ops-departures" className="scroll-mt-28">
-        <TourDeparturesPanel tours={tours} readOnly={readOnly} onChanged={onChanged} />
-      </div>
-      ) : null}
-
-      {showOps(focus, "finance") ? (
-      <div id="ops-finance" className="scroll-mt-28 space-y-5">
-        <FinanceOverviewStrip refreshKey={`${financeRefreshKey}:${bookings.filter((item) => item.depositStatus === "paid").length}`} />
-        <StripePanel />
-        <MmqrPanel bookings={bookings} readOnly={readOnly} onOpenInquiry={onOpenInquiry} />
-        <ExpensesPanel readOnly={readOnly} onChanged={onChanged} />
-        <CreditsPanel readOnly={readOnly} onChanged={onChanged} />
-      </div>
-      ) : null}
-
-      {showOps(focus, "guides") ? (
-      <div id="ops-guides" className="scroll-mt-28">
-        <GuidesPanel readOnly={readOnly} onChanged={onChanged} />
-      </div>
-      ) : null}
-
-      {showOps(focus, "transport") ? (
-      <div id="ops-transport" className="scroll-mt-28">
-        <TransportPanel readOnly={readOnly} onChanged={onChanged} />
-      </div>
-      ) : null}
-
-      {showOps(focus, "support") ? (
-      <div id="ops-support" className="scroll-mt-28">
-        <SupportTicketsPanel
-          readOnly={readOnly}
-          onChanged={onChanged}
-          onOpenInquiry={onOpenInquiry}
-        />
-      </div>
-      ) : null}
-
-      {showOps(focus, "rooms") ? (
-      <div id="ops-rooms" className="scroll-mt-28">
-        <RoomsPanel
-          stays={stays}
-          bookings={bookings}
-          packages={packages}
-          readOnly={readOnly}
-          onChanged={onChanged}
-        />
-      </div>
-      ) : null}
-
-      {showOps(focus, "homestays") ? (
-      <section id="ops-homestays" className="admin-panel scroll-mt-28 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-              Homestay Management
-            </h2>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Create, edit, or clear DB overrides for Da Nang stays.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="admin-btn admin-btn-primary"
-            disabled={readOnly}
-            onClick={() => setCatalogDraft({ kind: "homestay", item: null })}
-          >
-            Add stay
-          </button>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <div className="flex min-w-[8rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
-            Ops status
-            <Select
-              items={HOMESTAY_OPS_FILTER_ITEMS}
-              value={homestayOpsFilter}
-              onValueChange={(value) => {
-                if (value == null) return;
-                setHomestayOpsFilter(value as "all" | "active" | "inactive");
-              }}
-            >
-              <SelectTrigger size="sm" aria-label="Filter homestays by ops status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {HOMESTAY_OPS_FILTER_ITEMS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex min-w-[8rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
-            Featured
-            <Select
-              items={HOMESTAY_FEATURED_FILTER_ITEMS}
-              value={homestayFeaturedFilter}
-              onValueChange={(value) => {
-                if (value == null) return;
-                setHomestayFeaturedFilter(value as "all" | "featured");
-              }}
-            >
-              <SelectTrigger size="sm" aria-label="Filter homestays by featured">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {HOMESTAY_FEATURED_FILTER_ITEMS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="mt-4">
-          <CatalogList
-            readOnly={readOnly}
-            title="Homestays"
-            rows={filteredStays.map((stay) => {
-              const ops = stay.opsStatus === "inactive" ? "inactive" : "active";
-              const featuredLabel = stay.featured === true ? "featured" : "not featured";
-              return {
-                key: stay.slug,
-                label: stay.title.en,
-                meta: `${featuredLabel} · ops ${ops} · ${adminCopy.guestsMeta(stay.priceFromUsd, stay.maxGuests)}`,
-                onEdit: () => setCatalogDraft({ kind: "homestay", item: stay }),
-                onDelete: () => void removeCatalog("homestay", stay.slug),
-              };
-            })}
-          />
-        </div>
-      </section>
-      ) : null}
-
-      {showOps(focus, "packages") ? (
-      <section id="ops-packages" className="admin-panel scroll-mt-28 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-              Trip Package Management
-            </h2>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Combo packages — stay + tour bundles guests can inquire about.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="admin-btn admin-btn-primary"
-            disabled={readOnly}
-            onClick={() => setCatalogDraft({ kind: "package", item: null })}
-          >
-            Add package
-          </button>
-        </div>
-        <div className="mt-4">
-          <div className="flex min-w-[10rem] flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]">
-            Inquiry
-            <Select
-              items={PACKAGE_INQUIRY_FILTER_ITEMS}
-              value={packageInquiryFilter}
-              onValueChange={(value) => {
-                if (value == null) return;
-                setPackageInquiryFilter(value as "all" | "open" | "closed");
-              }}
-            >
-              <SelectTrigger size="sm" aria-label="Filter packages by inquiry">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PACKAGE_INQUIRY_FILTER_ITEMS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="mt-4">
-          <CatalogList
-            readOnly={readOnly}
-            title="Packages"
-            rows={filteredPackages.map((pkg) => {
-              const inquiryLabel =
-                pkg.inquiryOpen === false
-                  ? adminCopy.packageInquiryClosed
-                  : adminCopy.packageInquiryOpen;
-              return {
-                key: pkg.slug,
-                label: pkg.title.en,
-                meta: `${inquiryLabel} · $${pkg.priceFromUsd} · ${pkg.daysHint}d + ${pkg.nightsHint}n`,
-                onEdit: () => setCatalogDraft({ kind: "package", item: pkg }),
-                onDuplicate: () => {
-                  const slug = duplicatePackageSlug(pkg.slug, packageSlugs);
-                  setCatalogDraft({
-                    kind: "package",
-                    item: {
-                      ...pkg,
-                      slug,
-                      title: {
-                        en: `${pkg.title.en} (copy)`,
-                        my: pkg.title.my,
-                      },
-                    },
-                  });
-                },
-                onDelete: () => void removeCatalog("package", pkg.slug),
-              };
-            })}
-          />
-        </div>
-      </section>
-      ) : null}
-
-      {showOps(focus, "tours") ? (
-      <section id="ops-tours" className="admin-panel scroll-mt-28 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-              Tours
-            </h2>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Guided routes across Vietnam — edit itineraries and pricing overrides.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="admin-btn admin-btn-primary"
-            disabled={readOnly}
-            onClick={() => setCatalogDraft({ kind: "tour", item: null })}
-          >
-            Add tour
-          </button>
-        </div>
-        <div className="mt-4">
-          <CatalogList
-            readOnly={readOnly}
-            title="Tours"
-            rows={tours.map((tour) => ({
-              key: tour.slug,
-              label: tour.title.en,
-              meta: `$${tour.priceFromUsd} · ${tour.days}d`,
-              onEdit: () => setCatalogDraft({ kind: "tour", item: tour }),
-              onDelete: () => void removeCatalog("tour", tour.slug),
-            }))}
-          />
-        </div>
-      </section>
-      ) : null}
-
-      {showOps(focus, "admins") ? (
-      <div id="ops-settings-stack" className="scroll-mt-28 space-y-5">
-      <section id="ops-admins" className="admin-panel scroll-mt-28 p-5">
-        <h2 className="font-[family-name:var(--font-display),serif] text-xl text-[var(--jade-deep)]">
-          System Settings
-        </h2>
-        <p className="mt-1 text-sm text-[var(--ink-soft)]">
-          Admin user accounts, roles, and console access.
-        </p>
-        <fieldset
-          disabled={readOnly}
-          title={readOnly ? adminCopy.viewerControlHint : undefined}
-          className="mt-4 grid gap-3 border-0 p-0 md:grid-cols-4"
-        >
-        <form onSubmit={(event) => void onAdmin(event)} className="contents">
-          <input
-            type="email"
-            required
-            placeholder="Email"
-            className="admin-input"
-            value={adminForm.email}
-            onChange={(event) => setAdminForm((prev) => ({ ...prev, email: event.target.value }))}
-          />
-          <input
-            type="password"
-            required
-            minLength={8}
-            placeholder="Password"
-            className="admin-input"
-            value={adminForm.password}
-            onChange={(event) =>
-              setAdminForm((prev) => ({ ...prev, password: event.target.value }))
-            }
-          />
-          <Select
-            items={ADMIN_ROLE_ITEMS}
-            value={adminForm.role}
-            onValueChange={(value) => {
-              if (value == null) return;
-              setAdminForm((prev) => ({ ...prev, role: value }));
-            }}
-          >
-            <SelectTrigger aria-label="Admin role">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ADMIN_ROLE_ITEMS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <button
-            type="submit"
-            disabled={busy === "admin"}
-            className="admin-btn admin-btn-primary"
-          >
-            Add admin
-          </button>
-        </form>
-        </fieldset>
-        <ul className="mt-4 divide-y divide-[var(--line)] text-sm">
-          {admins.map((admin) => (
-            <li key={admin.id} className="flex justify-between py-2">
-              <span>{admin.email}</span>
-              <span className="text-[var(--ink-soft)]">{admin.role}</span>
-            </li>
-          ))}
-          {admins.length === 0 ? (
-            <li className="py-3 text-[var(--ink-soft)]">
-              Bootstrap login via ADMIN_PASSWORD creates an owner account and a normal session token.
-            </li>
-          ) : null}
-        </ul>
-      </section>
-      <div id="ops-alerts" className="scroll-mt-28">
-        <AlertsPanel readOnly={readOnly} onChanged={onChanged} />
-      </div>
-      </div>
-      ) : null}
-
-      {catalogDraft?.kind === "package" ? (
-        <PackageEditor
-          initial={catalogDraft.item}
-          tourSlugs={tourSlugs}
-          staySlugs={staySlugs}
-          existingSlugs={packages.map((pkg) => pkg.slug)}
-          onClose={() => setCatalogDraft(null)}
-          onSaved={onChanged}
-          onDuplicate={(source) => {
-            const slug = duplicatePackageSlug(source.slug, packageSlugs);
-            setCatalogDraft({
-              kind: "package",
-              item: {
-                ...source,
-                slug,
-                title: { en: `${source.title.en} (copy)`, my: source.title.my },
-              },
-            });
-          }}
-        />
-      ) : null}
-      {catalogDraft && catalogDraft.kind !== "package" ? (
-        <CatalogEditor
-          kind={catalogDraft.kind}
-          initial={catalogDraft.item}
-          onClose={() => setCatalogDraft(null)}
-          onSaved={onChanged}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function CatalogList({
-  title,
-  rows,
-  readOnly = false,
-}: {
-  title: string;
-  readOnly?: boolean;
-  rows: {
-    key: string;
-    label: string;
-    meta: string;
-    onEdit: () => void;
-    onDuplicate?: () => void;
-    onDelete: () => void;
-  }[];
-}) {
-  return (
-    <div>
-      <h3 className="admin-meta">{title}</h3>
-      <ul className="mt-3 divide-y divide-[var(--line)]">
-        {rows.map((row) => (
-          <li key={row.key} className="flex items-center gap-3 py-2.5 text-sm">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-[var(--ink)]">{row.label}</p>
-              <p className="truncate text-xs text-[var(--ink-soft)]">
-                {row.key} · {row.meta}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="text-xs font-medium text-[var(--jade)]"
-              disabled={readOnly}
-              onClick={row.onEdit}
-            >
-              Edit
-            </button>
-            {row.onDuplicate ? (
-              <button
-                type="button"
-                className="text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
-                disabled={readOnly}
-                onClick={row.onDuplicate}
-              >
-                {adminCopy.duplicatePackage}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="text-xs font-medium text-red-700"
-              disabled={readOnly}
-              onClick={row.onDelete}
-            >
-              Delete
-            </button>
-          </li>
-        ))}
-        {rows.length === 0 ? (
-          <li className="py-3 text-sm text-[var(--ink-soft)]">{adminCopy.catalogListEmpty}</li>
-        ) : null}
-      </ul>
     </div>
   );
 }

@@ -36,18 +36,22 @@ export function CreditsPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const fetchRows = useCallback(
+    () =>
+      fetchAdminCredits()
+        .then(setRows)
+        .catch((err) => setError(err instanceof Error ? err.message : "Could not load credits")),
+    [],
+  );
+
+  const load = useCallback(() => {
     setError(null);
-    try {
-      setRows(await fetchAdminCredits());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load credits");
-    }
-  }, []);
+    return fetchRows();
+  }, [fetchRows]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void fetchRows();
+  }, [fetchRows]);
 
   async function onCreate(event: FormEvent) {
     event.preventDefault();

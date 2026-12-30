@@ -1,5 +1,3 @@
-import type { DashboardSection } from "@/components/dashboard-shell";
-
 /** Admin console UI strings (internal tool — single copy module, not i18n). */
 
 export const adminCopy = {
@@ -201,7 +199,7 @@ export const adminCopy = {
   supportLoadFailed: "Could not load tickets",
   supportSaveFailed: "Could not save ticket",
   supportDeleteFailed: "Could not delete ticket",
-  blockRangeInvalid: "End date must be on or after start date.",
+  blockRangeInvalid: "End date must be after start date.",
   blockDeleteConfirm: (label: string) => `Remove calendar block for ${label}?`,
   calendarBusyBlocks: (n: number) => (n === 1 ? "1 block" : `${n} blocks`),
   calendarBusyStays: (n: number) => (n === 1 ? "1 stay" : `${n} stays`),
@@ -368,93 +366,3 @@ export const adminCopy = {
   alertsSaveFailed: "Could not save alert",
   alertsDeleteFailed: "Could not delete alert",
 } as const;
-
-export type DashboardKpiItem = {
-  id: string;
-  label: string;
-  value: number;
-  hint: string;
-  active?: boolean;
-  onClick?: () => void;
-};
-
-export function dashboardKpiItems(input: {
-  counts: { new: number; confirmed: number; all: number };
-  plansCount: number;
-  section: DashboardSection;
-  filter: string;
-  openInquiries: (f: "new" | "confirmed" | "all") => void;
-  setSection: (s: DashboardSection) => void;
-}): DashboardKpiItem[] {
-  const { counts, plansCount, section, filter, openInquiries, setSection } = input;
-  return [
-    {
-      id: "new",
-      label: "New",
-      value: counts.new,
-      hint: "Waiting for reply",
-      active: section === "inquiries" && filter === "new",
-      onClick: () => openInquiries("new"),
-    },
-    {
-      id: "confirmed",
-      label: "Confirmed",
-      value: counts.confirmed,
-      hint: "Dates blocked",
-      active: section === "inquiries" && filter === "confirmed",
-      onClick: () => openInquiries("confirmed"),
-    },
-    {
-      id: "all",
-      label: "All inquiries",
-      value: counts.all,
-      hint: "Full queue",
-      active: section === "inquiries" && filter === "all",
-      onClick: () => openInquiries("all"),
-    },
-    {
-      id: "plans",
-      label: "Trip plans",
-      value: plansCount,
-      hint: "AI requests",
-      active: section === "plans",
-      onClick: () => setSection("plans"),
-    },
-  ];
-}
-
-export function plansKpiItems(input: {
-  plansTotal: number;
-  plansGemini: number;
-  plansSample: number;
-  newInquiries: number;
-  openInquiries: (f: "new") => void;
-}): DashboardKpiItem[] {
-  return [
-    {
-      id: "plans-total",
-      label: "Total plans",
-      value: input.plansTotal,
-      hint: "All time in store",
-    },
-    {
-      id: "plans-gemini",
-      label: "Gemini",
-      value: input.plansGemini,
-      hint: "Live model",
-    },
-    {
-      id: "plans-sample",
-      label: "Sample",
-      value: input.plansSample,
-      hint: "Fallback drafts",
-    },
-    {
-      id: "back-inquiries",
-      label: "New inquiries",
-      value: input.newInquiries,
-      hint: "Needs attention",
-      onClick: () => input.openInquiries("new"),
-    },
-  ];
-}

@@ -1,0 +1,34 @@
+import type * as T from '../types/admin';
+export interface AdminStoreState {
+  customers: T.Customer[];
+  homestays: T.Homestay[];
+  rooms: T.Room[];
+  tripPackages: T.TripPackage[];
+  tripSchedules: T.TripSchedule[];
+  tourGuides: T.TourGuide[];
+  transportation: T.Transportation[];
+  bookings: T.Booking[];
+  payments: T.PaymentTransaction[];
+  paymentGateways: T.PaymentGatewayConfig[];
+  partnerPayouts: T.PartnerPayout[];
+  expenses: T.OperationalExpense[];
+  financialAdjustments: T.FinancialAdjustment[];
+  reviews: T.Review[];
+  promotions: T.Promotion[];
+  supportTickets: T.SupportTicket[];
+  supportResponseTemplates: T.SupportResponseTemplate[];
+  supportFaqs: T.SupportFaqItem[];
+  adminUsers: T.AdminUserAccount[];
+  rolePermissions: T.RolePermissionMatrix;
+  websiteBanners: T.WebsiteBanner[];
+  websitePages: T.WebsitePageContent[];
+  destinations: T.DestinationItem[];
+  catalogCategories: T.CatalogCategoryItem[];
+  emailTemplates: T.SystemEmailTemplate[];
+  integrations: T.SystemIntegrationConfig[];
+  backups: T.SystemBackupRecord[];
+  activities: T.ActivityEvent[];
+  notifications: T.AdminNotification[];
+  auditLogs: T.AuditLogEntry[];
+  settings: T.SystemSettings;
+}

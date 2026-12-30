@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { formatWhen, statusOf } from "@/lib/format";
 import { formatMmk } from "@/lib/payment-image";
+import { MANUAL_PAYMENTS } from "@/lib/payment-methods";
 
 export const MMQR_STATUS_LABELS: Record<MmqrPayment["status"], string> = {
   awaiting: "Awaiting payment",
@@ -103,6 +104,9 @@ export function MmqrBooking({
   const paid = depositStatus === "paid" || payment?.status === "paid";
   const locked = busy || disabled || readOnly;
   const canEditAmount = Boolean(view?.configured) && !closed && !paid && payment?.status !== "review";
+
+  // With manual payments off, only an MMQR proof submitted earlier can still be reviewed.
+  if (!MANUAL_PAYMENTS && payment?.status !== "review") return null;
 
   if (!view) {
     return error ? (

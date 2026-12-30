@@ -8,6 +8,8 @@ export type FunnelStats = {
   replied: number;
   confirmed: number;
   closed: number;
+  reachedReplied: number;
+  reachedConfirmed: number;
   repliedRate: number;
   confirmRate: number;
   avgNights: number;
@@ -68,6 +70,8 @@ export function computeFunnelStats(
     replied,
     confirmed,
     closed,
+    reachedReplied,
+    reachedConfirmed,
     repliedRate: inquiries > 0 ? Math.round((reachedReplied / inquiries) * 100) : 0,
     confirmRate: inquiries > 0 ? Math.round((reachedConfirmed / inquiries) * 100) : 0,
     avgNights: inquiries > 0 ? Math.round((nightSum / inquiries) * 10) / 10 : 0,

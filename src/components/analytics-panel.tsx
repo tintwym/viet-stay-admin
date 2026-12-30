@@ -87,6 +87,7 @@ export function AnalyticsPanel({
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs form state with its inputs
     setLoading(true);
     setError(null);
     void fetchAdminAnalytics(appliedFrom, toExclusiveIso(appliedToInclusive))
@@ -164,13 +165,13 @@ export function AnalyticsPanel({
         {
           key: "replied",
           label: adminCopy.funnelReplied,
-          value: analytics.statusReplied + analytics.statusConfirmed + analytics.statusClosed,
+          value: analytics.reachedReplied ?? analytics.statusReplied + analytics.statusConfirmed + analytics.statusClosed,
           hint: adminCopy.funnelConversion(analytics.repliedRate),
         },
         {
           key: "confirmed",
           label: adminCopy.funnelConfirmed,
-          value: analytics.statusConfirmed + analytics.statusClosed,
+          value: analytics.reachedConfirmed ?? analytics.statusConfirmed + analytics.statusClosed,
           hint: adminCopy.funnelConversion(analytics.confirmRate),
         },
         {

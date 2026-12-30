@@ -43,6 +43,7 @@ export function LoginScreen({
       const saved = window.localStorage.getItem(REMEMBER_KEY);
       if (saved) {
         onEmailChange(saved);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- read from browser storage after hydration
         setRemember(true);
       }
     } catch {
@@ -87,19 +88,13 @@ export function LoginScreen({
         <div className="admin-login-sheen pointer-events-none absolute inset-0" aria-hidden />
 
         <div className="relative admin-rise">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/mark-on-dark.png"
-            alt=""
-            width={56}
-            height={56}
-            className="object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
-          />
-          <p className="mt-6 font-[family-name:var(--font-display),serif] text-[clamp(2.75rem,5vw,4.25rem)] leading-[0.95] tracking-tight">
-            An Việt
-          </p>
+          <div className="inline-block rounded-2xl bg-white px-5 py-3 shadow-xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/anviet/logo-full.png" alt="An Việt" width={300} height={100} className="object-contain" />
+          </div>
+          <p className="mt-8 font-[family-name:var(--font-display),serif] text-5xl leading-none tracking-tight">Admin Panel</p>
           <p className="mt-4 max-w-sm text-[0.98rem] leading-relaxed text-white/78">
-            Host console for inquiries, stays, loyalty, and trip plans.
+            Manage homestays, trips, bookings, customers, and finance in one place.
           </p>
         </div>
 
@@ -109,19 +104,19 @@ export function LoginScreen({
               <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/12 backdrop-blur-sm">
                 <Inbox className="size-3.5 text-[var(--lantern)]" aria-hidden />
               </span>
-              <span>Triage inquiries in one queue</span>
+              <span>Manage homestay and trip bookings</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/12 backdrop-blur-sm">
                 <CheckCircle2 className="size-3.5 text-[var(--lantern)]" aria-hidden />
               </span>
-              <span>Confirm nights and keep calendars clear</span>
+              <span>Approve listings and plan trip schedules</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/12 backdrop-blur-sm">
                 <Sparkles className="size-3.5 text-[var(--lantern)]" aria-hidden />
               </span>
-              <span>Watch AI plans and guest points</span>
+              <span>Track payments, payouts, and reports</span>
             </li>
           </ul>
           <p className="mt-10 max-w-sm text-sm leading-relaxed text-white/55">

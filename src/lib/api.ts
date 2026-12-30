@@ -82,7 +82,8 @@ export function isRenderHostedApi() {
   return /onrender\.com/i.test(API_URL);
 }
 
-function requestTimeoutMs() {
+function requestTimeoutMs(path = "") {
+  if (path.startsWith("/api/admin/workspace")) return isRenderHostedApi() ? 120_000 : 60_000;
   // Render free tier can take 30–90s to wake from sleep.
   return isRenderHostedApi() ? 90_000 : 20_000;
 }
@@ -175,7 +176,7 @@ export function wakeApi() {
 
 async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAdminToken();
-  const timeoutMs = requestTimeoutMs();
+  const timeoutMs = requestTimeoutMs(path);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   const parentSignal = init?.signal;
@@ -232,14 +233,16 @@ async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   if (!retried && isRenderHostedApi()) {
     await ensureApiAwake(init?.signal ?? undefined);
   }
   try {
     return await requestOnce<T>(path, init);
   } catch (err) {
-    if (!retried && isRenderHostedApi() && shouldRetryAfterWake(err)) {
+    // Never replay a write that may already have reached the server.
+    const replayable = !path.startsWith("/api/admin/workspace") || !init?.method || init.method === "GET";
+    if (!retried && replayable && isRenderHostedApi() && shouldRetryAfterWake(err)) {
       clearWakeCache();
       await ensureApiAwake(init?.signal ?? undefined);
       return request<T>(path, init, true);
@@ -521,6 +524,8 @@ export type AdminAnalytics = {
   statusReplied: number;
   statusConfirmed: number;
   statusClosed: number;
+  reachedReplied?: number;
+  reachedConfirmed?: number;
   repliedRate: number;
   confirmRate: number;
   avgNights: number;

@@ -46,18 +46,18 @@ export function BrandSplash() {
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/mark-on-dark.png"
+        src="/brand/anviet/app-icon.png"
         alt=""
         width={88}
         height={88}
-        className="relative object-contain"
+        className="relative rounded-[22%] object-cover"
         style={{ animation: "admin-brand-pulse 1.4s ease-in-out infinite" }}
       />
       <p className="relative mt-5 font-[family-name:var(--font-display),serif] text-3xl text-white">
         An Việt
       </p>
       <p className="relative mt-1 text-xs tracking-[0.16em] text-white/45 uppercase">
-        Host console
+        Admin panel
       </p>
       <style>{`
         @keyframes admin-brand-pulse {

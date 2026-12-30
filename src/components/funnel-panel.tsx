@@ -24,13 +24,13 @@ export function FunnelPanel({
     {
       key: "replied",
       label: adminCopy.funnelReplied,
-      value: stats.replied + stats.confirmed + stats.closed,
+      value: stats.reachedReplied,
       hint: adminCopy.funnelConversion(stats.repliedRate),
     },
     {
       key: "confirmed",
       label: adminCopy.funnelConfirmed,
-      value: stats.confirmed + stats.closed,
+      value: stats.reachedConfirmed,
       hint: adminCopy.funnelConversion(stats.confirmRate),
     },
     {
