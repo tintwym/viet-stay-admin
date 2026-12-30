@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { ComboInput, Dropdown } from '@/components/ui/dropdown';
 import {
   AlertTriangle,
   BookOpen,
@@ -686,7 +687,7 @@ export function ReviewsRatingsView() {
                   <div className="flex items-center gap-2.5 text-xs">
                     <StatusText status={st} />
                     {!r.sample && (
-                    <select
+                    <Dropdown
                       aria-label={`Change review status ${r.id}`}
                       disabled={!canWrite || busy}
                       value={st}
@@ -705,7 +706,7 @@ export function ReviewsRatingsView() {
                       <option value="Published">Published</option>
                       <option value="Hidden">Hidden</option>
                       <option value="Reported">Reported</option>
-                    </select>
+                    </Dropdown>
                     )}
                   </div>
 
@@ -1025,7 +1026,7 @@ export function ReviewsRatingsView() {
             </p>
             <div>
               <label className={labelClass}>Link Eligible Completed Booking</label>
-              <select
+              <Dropdown
                 required
                 value={verifyBookingInput}
                 onChange={(e) => setVerifyBookingInput(e.target.value)}
@@ -1037,7 +1038,7 @@ export function ReviewsRatingsView() {
                     {bookingRef(ws.m, b.id)} · {b.customerName} · {b.itemName} ({formatShortDate(b.startDate)})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div className="flex justify-end gap-2">
               <button
@@ -1073,14 +1074,14 @@ export function ReviewsRatingsView() {
         <form onSubmit={handleReportSubmit} className="space-y-4">
           <div>
             <label className={labelClass}>Reported By</label>
-            <select
+            <Dropdown
               value={reportBy}
               onChange={(e) => setReportBy(e.target.value as 'Customer' | 'Provider')}
               className={inputClass}
             >
               <option value="Provider">Service Provider (Host / Operator / Guide)</option>
               <option value="Customer">Customer / Guest</option>
-            </select>
+            </Dropdown>
           </div>
           <div>
             <label className={labelClass}>Report Reason</label>
@@ -1563,7 +1564,7 @@ export function PromotionCouponsView() {
         onPrimaryAction={openCreateModal}
         extraFilters={
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Dropdown
               value={campaignFilter}
               onChange={(e) => setCampaignFilter(e.target.value as PromotionCampaignFilter)}
               className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 cursor-pointer"
@@ -1572,7 +1573,7 @@ export function PromotionCouponsView() {
               <option value="SEASONAL">Seasonal Promotions</option>
               <option value="FEATURED">Featured on Homepage</option>
               <option value="FIRST_BOOKING">First Booking Offers</option>
-            </select>
+            </Dropdown>
             <button
               type="button"
               onClick={openValidator}
@@ -1909,14 +1910,14 @@ export function PromotionCouponsView() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className="col-span-2 sm:col-span-1">
               <label className={labelClass}>Promotion Type</label>
-              <select
+              <Dropdown
                 value={discountType}
                 onChange={(e) => setDiscountType(e.target.value as Promotion['discountType'])}
                 className={inputClass}
               >
                 <option value="Percentage">Percentage (%)</option>
                 <option value="Fixed Amount">Fixed Amount (USD)</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>
@@ -1995,7 +1996,7 @@ export function PromotionCouponsView() {
             </div>
             <div>
               <label className={labelClass}>Promotion Status</label>
-              <select
+              <Dropdown
                 value={status}
                 onChange={(e) => setStatus(e.target.value as PromotionStatus)}
                 className={inputClass}
@@ -2004,7 +2005,7 @@ export function PromotionCouponsView() {
                 <option value="Active">Active</option>
                 <option value="Suspended">Suspended</option>
                 {status === 'Expired' && <option value="Expired">Expired</option>}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -2013,7 +2014,7 @@ export function PromotionCouponsView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>Service Selection</label>
-                <select
+                <Dropdown
                   value={serviceScope}
                   onChange={(e) => setServiceScope(e.target.value as PromotionServiceScope)}
                   className={inputClass}
@@ -2022,11 +2023,11 @@ export function PromotionCouponsView() {
                   <option value="Homestays">Homestays &amp; Rooms Only</option>
                   <option value="Trip Packages">Trip Packages Only</option>
                   <option value="Selected Services">Selected Services (Pick Specific Items)</option>
-                </select>
+                </Dropdown>
               </div>
               <div>
                 <label className={labelClass}>Customer Eligibility</label>
-                <select
+                <Dropdown
                   value={eligibility}
                   onChange={(e) => setEligibility(e.target.value)}
                   className={inputClass}
@@ -2036,7 +2037,7 @@ export function PromotionCouponsView() {
                       {GROUPS.includes(g) ? `${groupLabel(g)} Customers` : groupLabel(g)}
                     </option>
                   ))}
-                </select>
+                </Dropdown>
               </div>
             </div>
 
@@ -2154,7 +2155,7 @@ export function PromotionCouponsView() {
           {isSeasonal && (
             <div>
               <label className={labelClass}>Season / Holiday Label</label>
-              <input
+              <ComboInput
                 required
                 list="promo-seasons"
                 value={seasonLabel}
@@ -2209,7 +2210,7 @@ export function PromotionCouponsView() {
             </div>
             <div>
               <label className={labelClass}>Quick Pick Existing Coupon</label>
-              <select
+              <Dropdown
                 value={valPromo?.code ?? ''}
                 onChange={(e) => {
                   const picked = state.promotions.find((p) => p.code === e.target.value);
@@ -2225,7 +2226,7 @@ export function PromotionCouponsView() {
                     {p.code} · {p.title} ({normalizePromotionStatus(p.status)})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -2234,7 +2235,7 @@ export function PromotionCouponsView() {
               <label className={labelClass}>
                 Customer Email{valNeedsEmail ? '' : ' (Optional)'}
               </label>
-              <input
+              <ComboInput
                 type="email"
                 required={valNeedsEmail}
                 list="coupon-check-customers"
@@ -2288,7 +2289,7 @@ export function PromotionCouponsView() {
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.5fr_6rem] gap-4">
             <div>
               <label className={labelClass}>Service Type</label>
-              <select
+              <Dropdown
                 value={valServiceCategory}
                 onChange={(e) => {
                   const nextCat = e.target.value as ValidatorService;
@@ -2300,11 +2301,11 @@ export function PromotionCouponsView() {
                 <option value="Homestay">Homestay</option>
                 <option value="Trip Package">Trip Package</option>
                 <option value="Combined">Combined (Homestay + Trip)</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Target Service Item</label>
-              <select
+              <Dropdown
                 required
                 value={valServiceId}
                 onChange={(e) => setValServiceId(e.target.value)}
@@ -2318,7 +2319,7 @@ export function PromotionCouponsView() {
                     {opt.label}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Guests</label>
@@ -2978,7 +2979,7 @@ export function CustomerSupportView() {
             onPrimaryAction={openCreateTicket}
             extraFilters={
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <Dropdown
                   value={categoryFilter}
                   onChange={(e) =>
                     setCategoryFilter(e.target.value as 'ALL' | SupportTicketCategory)
@@ -2991,8 +2992,8 @@ export function CustomerSupportView() {
                       {cat}
                     </option>
                   ))}
-                </select>
-                <select
+                </Dropdown>
+                <Dropdown
                   value={priorityFilter}
                   onChange={(e) =>
                     setPriorityFilter(e.target.value as 'ALL' | SupportTicketPriority)
@@ -3004,7 +3005,7 @@ export function CustomerSupportView() {
                   <option value="High">High</option>
                   <option value="Medium">Medium</option>
                   <option value="Low">Low</option>
-                </select>
+                </Dropdown>
                 <button
                   type="button"
                   onClick={() => setEscalatedOnly((v) => !v)}
@@ -3182,7 +3183,7 @@ export function CustomerSupportView() {
                             <StatusText status={normPrio} />
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <select
+                            <Dropdown
                               aria-label={`Assign staff for ${t.id}`}
                               disabled={!canWrite}
                               value={t.assignedAgent}
@@ -3192,10 +3193,10 @@ export function CustomerSupportView() {
                               className="px-2 py-1 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200"
                             >
                               {staffOptions(t.assignedAgent)}
-                            </select>
+                            </Dropdown>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <select
+                            <Dropdown
                               aria-label={`Update status for ${t.id}`}
                               disabled={!canWrite}
                               value={normStatus}
@@ -3210,7 +3211,7 @@ export function CustomerSupportView() {
                               <option value="In Progress">In Progress</option>
                               <option value="Pending">Pending</option>
                               <option value="Resolved">Resolved</option>
-                            </select>
+                            </Dropdown>
                           </td>
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-1.5">
@@ -3348,7 +3349,7 @@ export function CustomerSupportView() {
             primaryActionDisabled={!canWrite}
             onPrimaryAction={openCreateFaq}
             extraFilters={
-              <select
+              <Dropdown
                 value={faqCategoryFilter}
                 onChange={(e) =>
                   setFaqCategoryFilter(e.target.value as 'ALL' | SupportFaqItem['category'])
@@ -3361,7 +3362,7 @@ export function CustomerSupportView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             }
           />
           <div className="space-y-3">
@@ -3449,7 +3450,7 @@ export function CustomerSupportView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Link Existing Customer (Optional)</label>
-              <select
+              <Dropdown
                 value={formCustomerId}
                 onChange={(e) => {
                   const cid = e.target.value;
@@ -3468,11 +3469,11 @@ export function CustomerSupportView() {
                     {c.fullName}{c.email ? ` (${c.email})` : ''}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Related Booking (Optional)</label>
-              <select
+              <Dropdown
                 value={bookingId}
                 onChange={(e) => {
                   setBookingId(e.target.value);
@@ -3496,7 +3497,7 @@ export function CustomerSupportView() {
                     {bookingRef(ws.m, b.id)} · {b.customerName} ({b.itemName})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -3543,7 +3544,7 @@ export function CustomerSupportView() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="col-span-2 sm:col-span-1">
               <label className={labelClass}>Category</label>
-              <select
+              <Dropdown
                 value={category}
                 onChange={(e) => setCategory(e.target.value as SupportTicketCategory)}
                 className={inputClass}
@@ -3553,11 +3554,11 @@ export function CustomerSupportView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Priority</label>
-              <select
+              <Dropdown
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as SupportTicketPriority)}
                 className={inputClass}
@@ -3566,21 +3567,21 @@ export function CustomerSupportView() {
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
                 <option value="Urgent">Urgent</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Assign Staff</label>
-              <select
+              <Dropdown
                 value={assignedAgent}
                 onChange={(e) => setAssignedAgent(e.target.value)}
                 className={inputClass}
               >
                 {staffOptions(assignedAgent)}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Status</label>
-              <select
+              <Dropdown
                 value={ticketStatus}
                 onChange={(e) => setTicketStatus(e.target.value as SupportTicketStatus)}
                 className={inputClass}
@@ -3589,7 +3590,7 @@ export function CustomerSupportView() {
                 <option value="In Progress">In Progress</option>
                 <option value="Pending">Pending</option>
                 <option value="Resolved">Resolved</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -3643,7 +3644,7 @@ export function CustomerSupportView() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
               <div>
                 <label className={labelClass}>Assigned Staff</label>
-                <select
+                <Dropdown
                   disabled={!canWrite}
                   value={activeTicket.assignedAgent}
                   onChange={(e) =>
@@ -3652,11 +3653,11 @@ export function CustomerSupportView() {
                   className={inputClass}
                 >
                   {staffOptions(activeTicket.assignedAgent)}
-                </select>
+                </Dropdown>
               </div>
               <div>
                 <label className={labelClass}>Ticket Priority</label>
-                <select
+                <Dropdown
                   disabled={!canWrite}
                   value={normalizeSupportPriority(activeTicket.priority)}
                   onChange={(e) =>
@@ -3670,11 +3671,11 @@ export function CustomerSupportView() {
                   <option value="Medium">Medium</option>
                   <option value="High">High</option>
                   <option value="Urgent">Urgent</option>
-                </select>
+                </Dropdown>
               </div>
               <div>
                 <label className={labelClass}>Ticket Status</label>
-                <select
+                <Dropdown
                   disabled={!canWrite}
                   value={normalizeSupportStatus(activeTicket.status)}
                   onChange={(e) =>
@@ -3688,7 +3689,7 @@ export function CustomerSupportView() {
                   <option value="In Progress">In Progress</option>
                   <option value="Pending">Pending</option>
                   <option value="Resolved">Resolved</option>
-                </select>
+                </Dropdown>
               </div>
             </div>
 
@@ -3818,7 +3819,7 @@ export function CustomerSupportView() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>Insert Response Template</label>
-                        <select
+                        <Dropdown
                           value=""
                           onChange={(e) => applyTemplateToReply(e.target.value)}
                           className={inputClass}
@@ -3829,11 +3830,11 @@ export function CustomerSupportView() {
                               {tpl.title} ({tpl.category})
                             </option>
                           ))}
-                        </select>
+                        </Dropdown>
                       </div>
                       <div>
                         <label className={labelClass}>Status After Reply</label>
-                        <select
+                        <Dropdown
                           value={postReplyStatus}
                           onChange={(e) =>
                             setPostReplyStatus(e.target.value as 'KEEP' | SupportTicketStatus)
@@ -3844,7 +3845,7 @@ export function CustomerSupportView() {
                           <option value="In Progress">Set In Progress</option>
                           <option value="Pending">Set Pending (Awaiting Customer)</option>
                           <option value="Resolved">Mark Resolved</option>
-                        </select>
+                        </Dropdown>
                       </div>
                     </div>
                     <div>
@@ -3940,7 +3941,7 @@ export function CustomerSupportView() {
                     <form onSubmit={handleEscalate} className="space-y-3">
                       <div>
                         <label className={labelClass}>Escalate To Manager</label>
-                        <select
+                        <Dropdown
                           value={escalateManager}
                           onChange={(e) => setEscalateManager(e.target.value)}
                           className={inputClass}
@@ -3953,7 +3954,7 @@ export function CustomerSupportView() {
                             {mgr.role ? `${mgr.name} (${mgr.role})` : mgr.name}
                           </option>
                         ))}
-                        </select>
+                        </Dropdown>
                       </div>
                       <div>
                         <label className={labelClass}>Escalation Reason</label>
@@ -4065,14 +4066,14 @@ export function CustomerSupportView() {
                           placeholder="e.g., receipt.pdf"
                           className={`${inputClass} col-span-2`}
                         />
-                        <select
+                        <Dropdown
                           value={attachType}
                           onChange={(e) => setAttachType(e.target.value as 'Image' | 'Document')}
                           className={inputClass}
                         >
                           <option value="Image">Image</option>
                           <option value="Document">Document</option>
-                        </select>
+                        </Dropdown>
                       </div>
                       <div className="flex gap-2">
                         <input
@@ -4120,7 +4121,7 @@ export function CustomerSupportView() {
             </div>
             <div>
               <label className={labelClass}>Topic Category</label>
-              <select
+              <Dropdown
                 value={tplCategory}
                 onChange={(e) =>
                   setTplCategory(e.target.value as SupportResponseTemplate['category'])
@@ -4132,7 +4133,7 @@ export function CustomerSupportView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
           <div>
@@ -4185,7 +4186,7 @@ export function CustomerSupportView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Category</label>
-              <select
+              <Dropdown
                 value={faqCategory}
                 onChange={(e) => setFaqCategory(e.target.value as SupportFaqItem['category'])}
                 className={inputClass}
@@ -4195,18 +4196,18 @@ export function CustomerSupportView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Publish Status</label>
-              <select
+              <Dropdown
                 value={faqStatus}
                 onChange={(e) => setFaqStatus(e.target.value as SupportFaqItem['status'])}
                 className={inputClass}
               >
                 <option value="Published">Published</option>
                 <option value="Draft">Draft</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
           <div>

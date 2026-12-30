@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { Dropdown } from "@/components/ui/dropdown";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { api, errText, fmtDate, fold, label, list, num, toDisplay, type Doc, type Rec } from "@/lib/ws/core";
 import { exportXlsx, readSheet, sheetDate, sheetTime, type Cell, type Table } from "@/lib/ws/files";
@@ -374,10 +375,10 @@ export function ResourceView({ res, nav = true }: { res: Resource; nav?: boolean
         {(res.filters ?? []).map((f) => {
           const o: Opt[] = f.options ?? Array.from(new Set(res.rows.map((r) => (f.get ? f.get(r) : String(r[f.key] ?? ""))).filter(Boolean))).sort().map((v) => ({ value: v, label: v }));
           return (
-            <select key={f.key} aria-label={f.label} className="ws-input w-auto max-w-52" value={filters[f.key] ?? ""} onChange={(e) => { setFilters({ ...filters, [f.key]: e.target.value }); setPage(0); }}>
+            <Dropdown key={f.key} aria-label={f.label} className="ws-input w-auto max-w-52" value={filters[f.key] ?? ""} onChange={(e) => { setFilters({ ...filters, [f.key]: e.target.value }); setPage(0); }}>
               <option value="">{f.label}: all</option>
               {o.map((x) => <option key={optVal(x)} value={optVal(x)}>{optLabel(x)}</option>)}
-            </select>
+            </Dropdown>
           );
         })}
         <div className="ml-auto flex items-center gap-2">

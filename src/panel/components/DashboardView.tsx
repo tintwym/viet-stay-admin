@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Dropdown } from '@/components/ui/dropdown';
 import {
   ArrowRight,
   Bell,
@@ -811,7 +812,7 @@ export function DashboardView({
             )}
             <div>
               <label className={labelClass}>Region</label>
-              <select
+              <Dropdown
                 value={hmsRegion}
                 onChange={(e) => setHmsRegion(e.target.value as typeof hmsRegion)}
                 className={inputClass}
@@ -820,7 +821,7 @@ export function DashboardView({
                 <option value="Central Heritage">Central Heritage</option>
                 <option value="Southern Coast">Southern Coast</option>
                 <option value="Mekong Delta">Mekong Delta</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

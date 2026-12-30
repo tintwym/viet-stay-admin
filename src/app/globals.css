@@ -375,3 +375,53 @@ select.admin-input {
 .dark .ws-embed { background: #f8fafc; border-radius: 12px; padding: 16px; }
 .ws-overlay { color: var(--color-ink); color-scheme: light; }
 @media (max-width: 900px) { .ws-embed { overflow-x: auto; } }
+
+/* Dropdowns (components/ui/dropdown.tsx) */
+.dd { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; vertical-align: middle; }
+.dd-full { display: grid; width: 100%; }
+.dd-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; text-align: left; cursor: pointer; user-select: none; }
+.dd-trigger:disabled { cursor: not-allowed; }
+.dd-trigger:disabled:not(.ws-input) { opacity: .6; }
+.dd-trigger[data-open] { border-color: #0f766e; box-shadow: 0 0 0 3px rgb(15 118 110 / .15); }
+.dd-trigger:focus-visible:not(.ws-input) { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgb(15 118 110 / .2); }
+.dd-trigger[aria-invalid] { border-color: #dc2626; }
+.dd-error { margin-top: 4px; font-size: 12px; color: #dc2626; }
+.dark .dd-error { color: #f87171; }
+.dd-value { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.dd-value > span, .dd-value[data-sizer]::after { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-value[data-sizer]::after { content: attr(data-sizer); height: 0; visibility: hidden; }
+.dd-chevron { flex: none; width: 1.15em; height: 1.15em; min-width: 14px; min-height: 14px; opacity: .6; transition: transform .15s; }
+[data-open] > .dd-chevron { transform: rotate(180deg); opacity: 1; }
+.dd-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.dd-combo { min-width: 0; padding-right: 34px; }
+.dd-toggle { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; padding: 0 11px; color: #64748b; font-size: 14px; cursor: pointer; }
+.dd-toggle:disabled { opacity: .5; cursor: not-allowed; }
+.dark .dd-toggle { color: #94a3b8; }
+
+.dd-menu {
+  --dd-bg: #fff; --dd-line: #e2e8f0; --dd-ink: #1e293b; --dd-muted: #64748b; --dd-hover: #f1f5f9; --dd-on: #0f766e; --dd-on-bg: #f0fdfa;
+  position: fixed; z-index: 85; display: flex; flex-direction: column; width: max-content; overflow: hidden;
+  border: 1px solid var(--dd-line); border-radius: 12px; background: var(--dd-bg); color: var(--dd-ink);
+  font-family: var(--font-body), system-ui, sans-serif; font-size: 13.5px; line-height: 1.4; text-align: left;
+  box-shadow: 0 12px 32px -8px rgb(15 23 42 / .22), 0 2px 6px rgb(15 23 42 / .06);
+  animation: dd-in .12s ease-out;
+}
+.dd-menu[data-theme="dark"] { --dd-bg: #0f172a; --dd-line: #334155; --dd-ink: #e2e8f0; --dd-muted: #94a3b8; --dd-hover: #1e293b; --dd-on: #5eead4; --dd-on-bg: rgb(20 184 166 / .14); color-scheme: dark; box-shadow: 0 12px 32px -8px rgb(0 0 0 / .6); }
+@keyframes dd-in { from { opacity: 0; transform: translateY(-4px); } }
+.dd-menu[data-side="top"] { animation-name: dd-in-up; }
+@keyframes dd-in-up { from { opacity: 0; transform: translateY(4px); } }
+.dd-list { position: relative; min-height: 0; padding: 5px; overflow-y: auto; overscroll-behavior: contain; }
+.dd-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 8px; cursor: pointer; user-select: none; }
+.dd-item[aria-selected="true"] { background: var(--dd-on-bg); color: var(--dd-on); font-weight: 600; }
+.dd-item[data-active] { background: var(--dd-hover); }
+.dd-item[aria-selected="true"][data-active] { background: color-mix(in oklab, var(--dd-on) 13%, var(--dd-bg)); }
+.dd-item[aria-disabled] { opacity: .45; cursor: not-allowed; }
+.dd-item-text { min-width: 0; overflow-wrap: anywhere; }
+.dd-hint { display: block; font-size: 12px; font-weight: 400; color: var(--dd-muted); }
+.dd-check { flex: none; width: 15px; height: 15px; }
+.dd-empty { padding: 12px 10px; text-align: center; color: var(--dd-muted); }
+.dd-search { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--dd-line); color: var(--dd-muted); }
+.dd-search svg { flex: none; width: 15px; height: 15px; }
+.dd-search input { flex: 1; min-width: 0; height: 38px; background: transparent; color: var(--dd-ink); outline: none; }
+.dd-search input::placeholder { color: var(--dd-muted); }
+@media (pointer: coarse) { .dd-item { padding: 10px 12px; } }

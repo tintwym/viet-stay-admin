@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Dropdown } from "@/components/ui/dropdown";
 import { CheckCircle2, Send, XCircle } from "lucide-react";
 import { InquiryDrawer } from "@/components/inquiry-drawer";
 import { ApiError, deleteBooking, setAdminToken, updateBookingStatus } from "@/lib/api";
@@ -61,13 +62,13 @@ function Compose({ d, onClose }: { d: MessageDraft; onClose: () => void }) {
         <p className="text-sm text-muted">To: <b className="text-ink">{d.email || d.to}</b>{!ws.m.s.integrations.email ? " · Email is not configured, so only the website inbox will receive this." : ""}</p>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="ws-label" htmlFor="c-ch">Send via</label>
-            <select id="c-ch" className="ws-input" value={channel} onChange={(e) => setChannel(e.target.value)}><option value="both">Email + website</option><option value="email">Email only</option><option value="website">Website only</option></select></div>
+            <Dropdown id="c-ch" className="ws-input" value={channel} onChange={(e) => setChannel(e.target.value)}><option value="both">Email + website</option><option value="email">Email only</option><option value="website">Website only</option></Dropdown></div>
           {hasTemplates ? <div><label className="ws-label" htmlFor="c-t">Template</label>
-            <select id="c-t" className="ws-input" defaultValue="" onChange={(e) => void choose(e.target.value)}>
+            <Dropdown id="c-t" className="ws-input" defaultValue="" onChange={(e) => void choose(e.target.value)}>
               <option value="">Choose a template…</option>
               {d.bookingId && ws.sees("bookings") ? KINDS.map(([k, l]) => <option key={k} value={`k:${k}`}>{l}</option>) : null}
               {saved.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select></div> : null}
+            </Dropdown></div> : null}
         </div>
         <div><label className="ws-label" htmlFor="c-s">Subject</label><input id="c-s" required maxLength={200} className="ws-input" value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
         <div><label className="ws-label" htmlFor="c-b">Message</label><textarea id="c-b" required maxLength={1900} rows={10} className="ws-input" value={body} onChange={(e) => setBody(e.target.value)} /></div>

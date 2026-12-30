@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Dropdown } from '@/components/ui/dropdown';
 import {
   Check,
   Database,
@@ -956,7 +957,7 @@ export function SystemSettingsView() {
               <Heading title="Currency Settings" hint="Choose the main admin currency, the currencies offered on the website, and exchange rates" />
               <label className="flex items-center gap-2 shrink-0">
                 <span className="text-xs text-slate-500">Main Admin Currency:</span>
-                <select
+                <Dropdown
                   disabled={!canManageSettings}
                   value={settings.currency}
                   onChange={(e) => save({ currency: e.target.value as SystemSettings['currency'] })}
@@ -966,7 +967,7 @@ export function SystemSettingsView() {
                     const c = currencies.find((x) => x.code === code);
                     return <option key={code} value={code}>{c ? `${code} — ${c.name}` : code}</option>;
                   })}
-                </select>
+                </Dropdown>
               </label>
             </div>
 
@@ -1456,7 +1457,7 @@ export function SystemSettingsView() {
             <Heading title="Booking Confirmation & Cancellation Rules" hint="Use 0 for no limit." />
             <Field label="Default Confirmation Workflow">
               {(id) => (
-                <select
+                <Dropdown
                   id={id}
                   disabled={!canManageSettings}
                   value={settings.bookingConfirmationMode ?? 'Manual Admin Approval'}
@@ -1465,7 +1466,7 @@ export function SystemSettingsView() {
                 >
                   <option value="Manual Admin Approval">Manual Admin Approval (Hold pending review)</option>
                   <option value="Instant">Instant Confirmation (Confirm new bookings automatically)</option>
-                </select>
+                </Dropdown>
               )}
             </Field>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
@@ -1753,7 +1754,7 @@ export function SystemSettingsView() {
               <div className="sm:w-64 shrink-0">
                 <Field label="Map Provider in the Admin Panel">
                   {(id) => (
-                    <select
+                    <Dropdown
                       id={id}
                       disabled={!canManageSettings}
                       value={mapProvider}
@@ -1762,7 +1763,7 @@ export function SystemSettingsView() {
                     >
                       {MAP_PROVIDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       {!MAP_PROVIDERS.some(([v]) => v === mapProvider) && <option value={mapProvider}>{mapProvider}</option>}
-                    </select>
+                    </Dropdown>
                   )}
                 </Field>
               </div>
@@ -1808,7 +1809,7 @@ export function SystemSettingsView() {
                   placeholder="Filter logs..."
                   className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
-                <select
+                <Dropdown
                   value={auditModuleFilter}
                   aria-label="Filter by module"
                   onChange={(e) => { setAuditModuleFilter(e.target.value); setAuditLimit(25); }}
@@ -1817,7 +1818,7 @@ export function SystemSettingsView() {
                   {withCurrent(auditModules, auditModuleFilter).map((mod) => (
                     <option key={mod} value={mod}>{mod === 'ALL' ? 'All Modules' : mod}</option>
                   ))}
-                </select>
+                </Dropdown>
                 {([
                   ['CSV', () => exportToCsv('anviet-activity-audit-log.csv', AUDIT_COLUMNS, filteredAuditLogs)],
                   ['Excel', () => exportToExcel('anviet-activity-audit-log.xlsx', AUDIT_COLUMNS, filteredAuditLogs, 'Activity Logs')],
@@ -1908,7 +1909,7 @@ export function SystemSettingsView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Assigned Role" hint={editingSelf ? 'You cannot change your own role.' : undefined}>
               {(id) => (
-                <select
+                <Dropdown
                   id={id}
                   disabled={editingSelf}
                   value={adminUserForm.role}
@@ -1916,7 +1917,7 @@ export function SystemSettingsView() {
                   className={selectClass}
                 >
                   {withCurrent(ADMIN_ROLES, adminUserForm.role).map((r) => <option key={r} value={r}>{r}</option>)}
-                </select>
+                </Dropdown>
               )}
             </Field>
             <Field label="Department">
@@ -1957,14 +1958,14 @@ export function SystemSettingsView() {
         <form onSubmit={handleSaveBanner} className="space-y-4">
           <Field label="Placement">
             {(id) => (
-              <select
+              <Dropdown
                 id={id}
                 value={bannerForm.placement}
                 onChange={(e) => setBannerForm((p) => ({ ...p, placement: e.target.value as WebsiteBanner['placement'] }))}
                 className={selectClass}
               >
                 {withCurrent(PLACEMENTS, bannerForm.placement).map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
+              </Dropdown>
             )}
           </Field>
           <Field label="Headline">
@@ -2090,16 +2091,16 @@ export function SystemSettingsView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Region">
               {(id) => (
-                <select id={id} value={destForm.region} onChange={(e) => setDestForm((p) => ({ ...p, region: e.target.value as DestinationItem['region'] }))} className={selectClass}>
+                <Dropdown id={id} value={destForm.region} onChange={(e) => setDestForm((p) => ({ ...p, region: e.target.value as DestinationItem['region'] }))} className={selectClass}>
                   {withCurrent(REGIONS, destForm.region).map((r) => <option key={r} value={r}>{r}</option>)}
-                </select>
+                </Dropdown>
               )}
             </Field>
             <Field label="Visibility Status">
               {(id) => (
-                <select id={id} value={destForm.status} onChange={(e) => setDestForm((p) => ({ ...p, status: e.target.value as 'Active' | 'Hidden' }))} className={selectClass}>
+                <Dropdown id={id} value={destForm.status} onChange={(e) => setDestForm((p) => ({ ...p, status: e.target.value as 'Active' | 'Hidden' }))} className={selectClass}>
                   {withCurrent<DestinationItem['status']>(['Active', 'Hidden'], destForm.status).map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </Dropdown>
               )}
             </Field>
           </div>
@@ -2125,9 +2126,9 @@ export function SystemSettingsView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Category Scope">
               {(id) => (
-                <select id={id} value={catForm.scope} onChange={(e) => setCatForm((p) => ({ ...p, scope: e.target.value as CatalogCategoryItem['scope'] }))} className={selectClass}>
+                <Dropdown id={id} value={catForm.scope} onChange={(e) => setCatForm((p) => ({ ...p, scope: e.target.value as CatalogCategoryItem['scope'] }))} className={selectClass}>
                   {withCurrent(SCOPES, catForm.scope).map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </Dropdown>
               )}
             </Field>
             <Field label="Category Name">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ComboInput, Dropdown } from '@/components/ui/dropdown';
 import {
   BedDouble,
   Building2,
@@ -799,7 +800,7 @@ export function HomestayManagementView() {
             </div>
             <div>
               <label className={labelClass}>Region</label>
-              <select
+              <Dropdown
                 value={region}
                 onChange={(e) => setRegion(e.target.value as Homestay['region'])}
                 className={inputClass}
@@ -809,7 +810,7 @@ export function HomestayManagementView() {
                     {rg}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -836,7 +837,7 @@ export function HomestayManagementView() {
             </div>
             <div>
               <label className={labelClass}>City / Town</label>
-              <input
+              <ComboInput
                 required
                 list="homestay-cities"
                 value={city}
@@ -887,18 +888,18 @@ export function HomestayManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
               <label className={labelClass}>Owner Type</label>
-              <select
+              <Dropdown
                 value={ownerType}
                 onChange={(e) => setOwnerType(e.target.value as 'Homeowner' | 'Provider')}
                 className={inputClass}
               >
                 <option value="Homeowner">Homeowner</option>
                 <option value="Provider">Provider</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Owner Name</label>
-              <input
+              <ComboInput
                 list="homestay-owners"
                 value={hostName}
                 onChange={(e) =>
@@ -1705,7 +1706,7 @@ export function HomestayManagementView() {
             </div>
             <div>
               <label className={labelClass}>Region</label>
-              <select
+              <Dropdown
                 value={editRegion}
                 onChange={(e) => setEditRegion(e.target.value as Homestay['region'])}
                 className={inputClass}
@@ -1715,7 +1716,7 @@ export function HomestayManagementView() {
                     {rg}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -1746,7 +1747,7 @@ export function HomestayManagementView() {
             </div>
             <div>
               <label className={labelClass}>City</label>
-              <input
+              <ComboInput
                 required
                 list="homestay-cities"
                 value={editCity}
@@ -1787,7 +1788,7 @@ export function HomestayManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
               <label className={labelClass}>Owner Assignment</label>
-              <select
+              <Dropdown
                 value={editOwnerType}
                 onChange={(e) => setEditOwnerType(e.target.value as 'Homeowner' | 'Provider')}
                 className={inputClass}
@@ -1797,11 +1798,11 @@ export function HomestayManagementView() {
                     {t}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Owner Name</label>
-              <input
+              <ComboInput
                 list="homestay-owners"
                 value={editHostName}
                 onChange={(e) =>
@@ -1866,7 +1867,7 @@ export function HomestayManagementView() {
             </div>
             <div>
               <label className={labelClass}>Property Status</label>
-              <select
+              <Dropdown
                 value={editPropertyStatus}
                 onChange={(e) =>
                   setEditPropertyStatus(e.target.value as NonNullable<Homestay['propertyStatus']>)
@@ -1878,7 +1879,7 @@ export function HomestayManagementView() {
                     {st}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -2512,7 +2513,7 @@ export function RoomManagementView() {
                 },
               ]}
             />
-            <select
+            <Dropdown
               aria-label="Filter by homestay"
               value={homestayFilter}
               onChange={(e) => setHomestayFilter(e.target.value)}
@@ -2524,7 +2525,7 @@ export function RoomManagementView() {
                   {h.name}
                 </option>
               ))}
-            </select>
+            </Dropdown>
           </div>
         }
       />
@@ -2697,7 +2698,7 @@ export function RoomManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className={labelClass}>Homestay Property</label>
-              <select
+              <Dropdown
                 required
                 value={homestayId}
                 onChange={(e) => setHomestayId(e.target.value)}
@@ -2708,7 +2709,7 @@ export function RoomManagementView() {
                     {h.location ? `${h.name} (${h.location})` : h.name}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Room Code (optional)</label>
@@ -2732,7 +2733,7 @@ export function RoomManagementView() {
             </div>
             <div>
               <label className={labelClass}>Room Type</label>
-              <select
+              <Dropdown
                 value={roomCategory}
                 onChange={(e) =>
                   setRoomCategory(e.target.value as NonNullable<Room['roomCategory']>)
@@ -2744,11 +2745,11 @@ export function RoomManagementView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Bed Type</label>
-              <input
+              <ComboInput
                 list="room-bed-types"
                 value={bedType}
                 onChange={(e) => setBedType(e.target.value)}
@@ -2783,7 +2784,7 @@ export function RoomManagementView() {
             </div>
             <div>
               <label className={labelClass}>Bathroom Type</label>
-              <select
+              <Dropdown
                 value={bathroomType}
                 onChange={(e) =>
                   setBathroomType(e.target.value as NonNullable<Room['bathroomType']>)
@@ -2795,7 +2796,7 @@ export function RoomManagementView() {
                     {bt}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Primary Photo (optional)</label>
@@ -2873,7 +2874,7 @@ export function RoomManagementView() {
             </div>
             <div>
               <label className={labelClass}>Maintenance Status</label>
-              <select
+              <Dropdown
                 value={newMaintenanceStatus}
                 onChange={(e) => setNewMaintenanceStatus(e.target.value as Room['status'])}
                 className={inputClass}
@@ -2881,11 +2882,11 @@ export function RoomManagementView() {
                 <option value="Available">Available</option>
                 <option value="Maintenance">Maintenance</option>
                 <option value="Unavailable">Unavailable</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Room Status</label>
-              <select
+              <Dropdown
                 value={newRoomStatus}
                 onChange={(e) =>
                   setNewRoomStatus(e.target.value as NonNullable<Room['roomStatus']>)
@@ -2894,7 +2895,7 @@ export function RoomManagementView() {
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -3096,7 +3097,7 @@ export function RoomManagementView() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                     <div>
                       <label className={labelClass}>Bed Type</label>
-                      <input
+                      <ComboInput
                         disabled={!canWrite}
                         list="room-bed-types"
                         value={detailBedType}
@@ -3107,7 +3108,7 @@ export function RoomManagementView() {
                     </div>
                     <div>
                       <label className={labelClass}>Bathroom</label>
-                      <select
+                      <Dropdown
                         disabled={!canWrite}
                         value={detailBathroomType}
                         onChange={(e) =>
@@ -3122,7 +3123,7 @@ export function RoomManagementView() {
                             {bt}
                           </option>
                         ))}
-                      </select>
+                      </Dropdown>
                     </div>
                     {canWrite && (
                       <button
@@ -3517,7 +3518,7 @@ export function RoomManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className={labelClass}>Homestay Property</label>
-              <select
+              <Dropdown
                 required
                 value={editHomestayId}
                 onChange={(e) => setEditHomestayId(e.target.value)}
@@ -3531,7 +3532,7 @@ export function RoomManagementView() {
                     {h.location ? `${h.name} (${h.location})` : h.name}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Room Code (optional)</label>
@@ -3554,7 +3555,7 @@ export function RoomManagementView() {
             </div>
             <div>
               <label className={labelClass}>Room Type</label>
-              <select
+              <Dropdown
                 value={editRoomCategory}
                 onChange={(e) =>
                   setEditRoomCategory(e.target.value as NonNullable<Room['roomCategory']>)
@@ -3566,11 +3567,11 @@ export function RoomManagementView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Bed Type</label>
-              <input
+              <ComboInput
                 list="room-bed-types"
                 value={editBedType}
                 onChange={(e) => setEditBedType(e.target.value)}
@@ -3604,7 +3605,7 @@ export function RoomManagementView() {
             </div>
             <div className="sm:col-span-2">
               <label className={labelClass}>Bathroom Type</label>
-              <select
+              <Dropdown
                 value={editBathroomType}
                 onChange={(e) =>
                   setEditBathroomType(e.target.value as NonNullable<Room['bathroomType']>)
@@ -3616,7 +3617,7 @@ export function RoomManagementView() {
                     {bt}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Standard Nightly Rate (USD)</label>
@@ -3673,7 +3674,7 @@ export function RoomManagementView() {
             </div>
             <div>
               <label className={labelClass}>Maintenance Status</label>
-              <select
+              <Dropdown
                 value={editMaintenanceStatus}
                 onChange={(e) => setEditMaintenanceStatus(e.target.value as Room['status'])}
                 className={inputClass}
@@ -3682,11 +3683,11 @@ export function RoomManagementView() {
                 <option value="Occupied">Occupied</option>
                 <option value="Maintenance">Maintenance</option>
                 <option value="Unavailable">Unavailable</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Room Status</label>
-              <select
+              <Dropdown
                 value={editRoomStatus}
                 onChange={(e) =>
                   setEditRoomStatus(e.target.value as NonNullable<Room['roomStatus']>)
@@ -3695,7 +3696,7 @@ export function RoomManagementView() {
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
 

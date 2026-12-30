@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Dropdown } from '@/components/ui/dropdown';
 import {
   AlertTriangle,
   Check,
@@ -271,7 +272,7 @@ export function CustomerManagementView() {
                 },
               ]}
             />
-            <select
+            <Dropdown
               aria-label="Filter by tier"
               value={tierFilter}
               onChange={(e) => setTierFilter(e.target.value as typeof tierFilter)}
@@ -282,7 +283,7 @@ export function CustomerManagementView() {
               <option value="VIP">VIP</option>
               <option value="Corporate">Corporate</option>
                 <option value="Partner">Partner</option>
-            </select>
+            </Dropdown>
           </div>
         }
       />
@@ -512,7 +513,7 @@ export function CustomerManagementView() {
             </div>
             <div>
               <label className={labelClass}>Tier</label>
-              <select
+              <Dropdown
                 value={tier}
                 onChange={(e) => setTier(e.target.value as Customer['tier'])}
                 className={inputClass}
@@ -521,11 +522,11 @@ export function CustomerManagementView() {
                 <option value="VIP">VIP</option>
                 <option value="Corporate">Corporate</option>
                 <option value="Partner">Partner</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Initial Status</label>
-              <select
+              <Dropdown
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Customer['status'])}
                 className={inputClass}
@@ -533,7 +534,7 @@ export function CustomerManagementView() {
                 <option value="Active">Active</option>
                 <option value="Suspended">Suspended</option>
                 <option value="Deactivated">Deactivated</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
           <div className="pt-2 flex justify-end gap-2">
@@ -613,7 +614,7 @@ export function CustomerManagementView() {
             </div>
             <div>
               <label className={labelClass}>Tier</label>
-              <select
+              <Dropdown
                 value={editTier}
                 onChange={(e) => setEditTier(e.target.value as Customer['tier'])}
                 className={inputClass}
@@ -622,11 +623,11 @@ export function CustomerManagementView() {
                 <option value="VIP">VIP</option>
                 <option value="Corporate">Corporate</option>
                 <option value="Partner">Partner</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Account Status</label>
-              <select
+              <Dropdown
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value as Customer['status'])}
                 className={inputClass}
@@ -634,7 +635,7 @@ export function CustomerManagementView() {
                 <option value="Active">Active</option>
                 <option value="Suspended">Suspended</option>
                 <option value="Deactivated">Deactivated</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
           <div className="pt-2 flex justify-end gap-2">
@@ -978,7 +979,7 @@ export function CustomerManagementView() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label className={labelClass}>Channel</label>
-                        <select
+                        <Dropdown
                           value={msgChannel}
                           disabled={!canWrite}
                           onChange={(e) =>
@@ -988,7 +989,7 @@ export function CustomerManagementView() {
                         >
                           <option value="Email">Email</option>
                           <option value="In-App Notice">In-App Notice</option>
-                        </select>
+                        </Dropdown>
                       </div>
                       <div className="sm:col-span-2">
                         <label className={labelClass}>Subject</label>

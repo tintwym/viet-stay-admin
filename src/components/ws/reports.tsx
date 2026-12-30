@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Dropdown } from "@/components/ui/dropdown";
 import { AnalyticsPanel } from "@/components/analytics-panel";
 import { FunnelPanel } from "@/components/funnel-panel";
 import { fetchAdminTripPlans } from "@/lib/api";
@@ -48,9 +49,9 @@ export function Reports() {
     rows: report!.rows.map((row) => row.cells.map((v, i) => { const t = report!.cols[i].t; return v === "" ? "" : t === "money" ? toDisplay(Number(v), ws.cur) : t === "status" ? label(v) : t === "pct" ? `${v}%` : v; })),
   });
   const sel = (k: keyof Range, name: string, o: [string, string][]) => (
-    <select aria-label={name} className="ws-input w-auto max-w-48" value={r[k]} onChange={(e) => set({ [k]: e.target.value })}>
+    <Dropdown aria-label={name} className="ws-input w-auto max-w-48" value={r[k]} onChange={(e) => set({ [k]: e.target.value })}>
       <option value="">{name}: all</option>{o.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
+    </Dropdown>
   );
   return (
     <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-5">
@@ -62,9 +63,9 @@ export function Reports() {
           <input type="date" aria-label="From" className="ws-input w-auto" value={r.from} onChange={(e) => set({ from: e.target.value })} />
           <span className="text-muted">–</span>
           <input type="date" aria-label="To" className="ws-input w-auto" value={r.to} onChange={(e) => set({ to: e.target.value })} />
-          <select aria-label="Quick range" className="ws-input w-auto" value="" onChange={(e) => e.target.value && preset(e.target.value)}>
+          <Dropdown aria-label="Quick range" className="ws-input w-auto" value="" onChange={(e) => e.target.value && preset(e.target.value)}>
             <option value="">Quick range</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="ytd">This year</option><option value="365">Last 12 months</option>
-          </select>
+          </Dropdown>
           {sel("location", "Location", m.destinations.map((d) => [d, d]))}
           {sel("provider", "Provider", [["house", HOUSE_IN], ...m.providers.map((p): [string, string] => [p.id, p.name])])}
           {sel("type", "Service", [["homestay", "Homestay"], ["trip", "Trip package"]])}

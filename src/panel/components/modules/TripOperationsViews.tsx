@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { ComboInput, Dropdown } from '@/components/ui/dropdown';
 import {
   AlertTriangle,
   Award,
@@ -1031,7 +1032,7 @@ export function TripPackageManagementView() {
             </div>
             <div>
               <label className={labelClass}>Package Category</label>
-              <select
+              <Dropdown
                 value={category}
                 onChange={(e) => setCategory(e.target.value as TripPackage['category'])}
                 className={inputClass}
@@ -1041,11 +1042,11 @@ export function TripPackageManagementView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Primary Destination</label>
-              <input
+              <ComboInput
                 required
                 list="trip-destinations"
                 value={destination}
@@ -1056,14 +1057,14 @@ export function TripPackageManagementView() {
             </div>
             <div className="sm:col-span-2">
               <label className={labelClass}>Website Region Filter</label>
-              <select value={hub} onChange={(e) => setHubChoice(e.target.value)} className={inputClass}>
+              <Dropdown value={hub} onChange={(e) => setHubChoice(e.target.value)} className={inputClass}>
                 <option value="">None</option>
                 {HUBS.map(([value, name]) => (
                   <option key={value} value={value}>
                     {name}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{hubHint(hub)}</p>
             </div>
             <div className="sm:col-span-2">
@@ -1197,7 +1198,7 @@ export function TripPackageManagementView() {
             </div>
             <div>
               <label className={labelClass}>Package Status</label>
-              <select
+              <Dropdown
                 value={newPackageStatus}
                 onChange={(e) =>
                   setNewPackageStatus(
@@ -1210,7 +1211,7 @@ export function TripPackageManagementView() {
                 <option value="Published">Published</option>
                 <option value="Inactive">Inactive</option>
                 <option value="Suspended">Suspended</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Cover Photo URL (optional)</label>
@@ -1298,7 +1299,7 @@ export function TripPackageManagementView() {
             </div>
             <div>
               <label className={labelClass}>Package Category</label>
-              <select
+              <Dropdown
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value as TripPackage['category'])}
                 className={inputClass}
@@ -1308,11 +1309,11 @@ export function TripPackageManagementView() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Primary Destination</label>
-              <input
+              <ComboInput
                 required
                 list="trip-destinations"
                 value={editDestination}
@@ -1328,7 +1329,7 @@ export function TripPackageManagementView() {
             {canEditHub && (
               <div className="sm:col-span-2">
                 <label className={labelClass}>Website Region Filter</label>
-                <select value={editHub} onChange={(e) => setEditHub(e.target.value)} className={inputClass}>
+                <Dropdown value={editHub} onChange={(e) => setEditHub(e.target.value)} className={inputClass}>
                 {/* Built-in tours always fall back to their original region. */}
                 {!editRecord?.seeded && <option value="">None</option>}
                 {HUBS.map(([value, name]) => (
@@ -1336,7 +1337,7 @@ export function TripPackageManagementView() {
                     {name}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{hubHint(editHub)}</p>
               </div>
             )}
@@ -1464,7 +1465,7 @@ export function TripPackageManagementView() {
             </div>
             <div>
               <label className={labelClass}>Package Status</label>
-              <select
+              <Dropdown
                 value={editPackageStatus}
                 onChange={(e) =>
                   setEditPackageStatus(
@@ -1477,7 +1478,7 @@ export function TripPackageManagementView() {
                 <option value="Published">Published</option>
                 <option value="Inactive">Inactive</option>
                 <option value="Suspended">Suspended</option>
-              </select>
+              </Dropdown>
             </div>
             <div className="flex items-end pb-2">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
@@ -2971,7 +2972,7 @@ export function TripScheduleManagementView() {
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         <div className="flex flex-col gap-1.5 items-start">
                           <StatusText status={normalizedStatus} />
-                          <select
+                          <Dropdown
                             aria-label={`Change status for ${sch.id}`}
                             disabled={!canWrite}
                             value={normalizedStatus}
@@ -2987,7 +2988,7 @@ export function TripScheduleManagementView() {
                                 {st}
                               </option>
                             ))}
-                          </select>
+                          </Dropdown>
                         </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -3206,7 +3207,7 @@ export function TripScheduleManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className={labelClass}>Trip Package</label>
-              <select
+              <Dropdown
                 required
                 disabled={Boolean(editingScheduleId)}
                 value={packageId}
@@ -3222,7 +3223,7 @@ export function TripScheduleManagementView() {
                     {p.maxGroupSize > 0 ? `Max ${p.maxGroupSize}` : 'Unlimited'})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
 
             <div>
@@ -3273,7 +3274,7 @@ export function TripScheduleManagementView() {
 
             <div>
               <label className={labelClass}>Assigned Tour Guide</label>
-              <select
+              <Dropdown
                 value={guideId}
                 onChange={(e) => setGuideId(e.target.value)}
                 className={inputClass}
@@ -3289,11 +3290,11 @@ export function TripScheduleManagementView() {
                     {g.fullName} ({joinParts(g.regionSpecialty, g.status)})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Assigned Vehicle</label>
-              <select
+              <Dropdown
                 value={transportId}
                 onChange={(e) => setTransportId(e.target.value)}
                 className={inputClass}
@@ -3315,7 +3316,7 @@ export function TripScheduleManagementView() {
                     {t.vehicleName} ({t.capacity} seats · {t.status})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -3360,7 +3361,7 @@ export function TripScheduleManagementView() {
             </div>
             <div>
               <label className={labelClass}>Trip Status</label>
-              <select
+              <Dropdown
                 value={formStatus}
                 onChange={(e) =>
                   setFormStatus(e.target.value as typeof formStatus)
@@ -3377,7 +3378,7 @@ export function TripScheduleManagementView() {
                     {st}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -4158,7 +4159,7 @@ export function TourGuideManagementView() {
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1.5">
                           <StatusText status={normalizedStatus} />
-                          <select
+                          <Dropdown
                             aria-label={`Change guide status for ${g.fullName}`}
                             disabled={!canWrite}
                             value={normalizedStatus}
@@ -4174,7 +4175,7 @@ export function TourGuideManagementView() {
                                 {st}
                               </option>
                             ))}
-                          </select>
+                          </Dropdown>
                         </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -4278,7 +4279,7 @@ export function TourGuideManagementView() {
             </div>
             <div>
               <label className={labelClass}>Guide Status</label>
-              <select
+              <Dropdown
                 value={guideStatus}
                 onChange={(e) =>
                   setGuideStatus(e.target.value as 'Active' | 'Inactive' | 'Suspended')
@@ -4290,7 +4291,7 @@ export function TourGuideManagementView() {
                     {st}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Email Address</label>
@@ -4421,7 +4422,7 @@ export function TourGuideManagementView() {
             </div>
             <div>
               <label className={labelClass}>License Type</label>
-              <select
+              <Dropdown
                 value={licenseType}
                 onChange={(e) =>
                   setLicenseType(e.target.value)
@@ -4437,7 +4438,7 @@ export function TourGuideManagementView() {
                 {licenseType && !LICENSE_TYPES.some(([value]) => value === licenseType) && (
                   <option value={licenseType}>{licenseType}</option>
                 )}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>License Expiry</label>
@@ -4600,7 +4601,7 @@ export function TourGuideManagementView() {
                     <p className="text-slate-500 dark:text-slate-400">
                       Set guide operational status to Active, Inactive, or Suspended.
                     </p>
-                    <select
+                    <Dropdown
                       aria-label="Guide status control"
                       disabled={!canWrite}
                       value={normalizeGuideStatus(activeDetailGuide.status)}
@@ -4616,7 +4617,7 @@ export function TourGuideManagementView() {
                           {st}
                         </option>
                       ))}
-                    </select>
+                    </Dropdown>
                     {canWrite && (
                       <button
                         type="button"
@@ -5050,7 +5051,7 @@ export function TourGuideManagementView() {
                     <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                       <label className={labelClass}>Assign Guide to Scheduled Trip</label>
                       <div className="flex gap-2">
-                        <select
+                        <Dropdown
                           value={assignTarget}
                           onChange={(e) => setAssignScheduleId(e.target.value)}
                           className={inputClass}
@@ -5061,7 +5062,7 @@ export function TourGuideManagementView() {
                               {s.guideId && ` · ${s.guideName}`}
                             </option>
                           ))}
-                        </select>
+                        </Dropdown>
                         <button
                           type="button"
                           disabled={!assignTarget || busy}
@@ -5267,7 +5268,7 @@ export function TourGuideManagementView() {
                     <div className={`grid grid-cols-1 ${MANUAL_PAYMENTS ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
                       <div>
                         <label className={labelClass}>Linked Schedule (Optional)</label>
-                        <select
+                        <Dropdown
                           value={payoutScheduleId}
                           onChange={(e) => {
                             const id = e.target.value;
@@ -5283,7 +5284,7 @@ export function TourGuideManagementView() {
                               {shortId(s.id)} · {s.packageTitle} ({formatShortDate(s.departureDate)})
                             </option>
                           ))}
-                        </select>
+                        </Dropdown>
                       </div>
                       <div className="sm:col-span-2">
                         <label className={labelClass}>Trip / Duty Title</label>
@@ -5310,7 +5311,7 @@ export function TourGuideManagementView() {
                       {MANUAL_PAYMENTS && (
                         <div>
                           <label className={labelClass}>Payout Method</label>
-                          <select
+                          <Dropdown
                             value={payoutMethod}
                             onChange={(e) =>
                               setPayoutMethod(e.target.value as GuidePayoutRecord['method'])
@@ -5322,12 +5323,12 @@ export function TourGuideManagementView() {
                                 {m}
                               </option>
                             ))}
-                          </select>
+                          </Dropdown>
                         </div>
                       )}
                       <div>
                         <label className={labelClass}>Payout Status</label>
-                        <select
+                        <Dropdown
                           value={payoutStatus}
                           onChange={(e) =>
                             setPayoutStatus(e.target.value as GuidePayoutRecord['status'])
@@ -5336,7 +5337,7 @@ export function TourGuideManagementView() {
                         >
                           <option value="Pending">Pending</option>
                           <option value="Paid">Paid</option>
-                        </select>
+                        </Dropdown>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -6052,7 +6053,7 @@ export function TransportationManagementView() {
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1.5">
                           <StatusText status={normalizedStatus} />
-                          <select
+                          <Dropdown
                             aria-label={`Change status for ${t.vehicleName}`}
                             disabled={!canWrite}
                             value={normalizedStatus}
@@ -6068,7 +6069,7 @@ export function TransportationManagementView() {
                                 {st}
                               </option>
                             ))}
-                          </select>
+                          </Dropdown>
                         </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -6128,7 +6129,7 @@ export function TransportationManagementView() {
             </div>
             <div>
               <label className={labelClass}>Vehicle Status</label>
-              <select
+              <Dropdown
                 value={vehicleStatus}
                 onChange={(e) =>
                   setVehicleStatus(
@@ -6142,7 +6143,7 @@ export function TransportationManagementView() {
                     {st}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Model</label>
@@ -6177,7 +6178,7 @@ export function TransportationManagementView() {
             </div>
             <div>
               <label className={labelClass}>Vehicle Type</label>
-              <select
+              <Dropdown
                 required
                 value={type}
                 onChange={(e) => setType(e.target.value as Transportation['type'])}
@@ -6188,7 +6189,7 @@ export function TransportationManagementView() {
                     {vt}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Passenger Capacity</label>
@@ -6276,7 +6277,7 @@ export function TransportationManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Assigned Driver / Captain</label>
-              <input
+              <ComboInput
                 list="vehicle-drivers"
                 maxLength={120}
                 value={driverName}
@@ -6565,7 +6566,7 @@ export function TransportationManagementView() {
                       Capacity: <span className="font-mono">{activeDetailVehicle.capacity}</span>{' '}
                       passengers
                     </p>
-                    <select
+                    <Dropdown
                       aria-label="Vehicle operational status"
                       disabled={!canWrite}
                       value={normalizeVehicleStatus(activeDetailVehicle.status)}
@@ -6581,7 +6582,7 @@ export function TransportationManagementView() {
                           {st}
                         </option>
                       ))}
-                    </select>
+                    </Dropdown>
                     {canWrite && (
                       <button
                         type="button"
@@ -6614,7 +6615,7 @@ export function TransportationManagementView() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className={labelClass}>Assigned Driver / Captain</label>
-                      <input
+                      <ComboInput
                         list="vehicle-drivers"
                         maxLength={120}
                         value={quickDriverName}
@@ -6854,7 +6855,7 @@ export function TransportationManagementView() {
                     <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                       <label className={labelClass}>Assign Vehicle to Trip Schedule</label>
                       <div className="flex gap-2">
-                        <select
+                        <Dropdown
                           value={assignTarget}
                           onChange={(e) => setAssignScheduleId(e.target.value)}
                           className={inputClass}
@@ -6865,7 +6866,7 @@ export function TransportationManagementView() {
                               {s.transportId && ` · ${s.transportName}`}
                             </option>
                           ))}
-                        </select>
+                        </Dropdown>
                         <button
                           type="button"
                           disabled={!assignTarget || busy}
@@ -6925,7 +6926,7 @@ export function TransportationManagementView() {
                               {formatCurrency(tr.price, currency)}
                             </td>
                             <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                              <select
+                              <Dropdown
                                 aria-label={`Transfer status ${tr.id}`}
                                 disabled={!canWrite}
                                 value={tr.status}
@@ -6938,7 +6939,7 @@ export function TransportationManagementView() {
                                 <option value="In Progress">In Progress</option>
                                 <option value="Completed">Completed</option>
                                 <option value="Cancelled">Cancelled</option>
-                              </select>
+                              </Dropdown>
                             </td>
                           </tr>
                         ))
@@ -6958,7 +6959,7 @@ export function TransportationManagementView() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label className={labelClass}>Transfer Type</label>
-                        <select
+                        <Dropdown
                           value={transferType}
                           onChange={(e) => {
                             const nextType = e.target
@@ -6981,7 +6982,7 @@ export function TransportationManagementView() {
                           <option value="Airport">Airport Transfer</option>
                           <option value="Hotel">Hotel Transfer</option>
                           <option value="Station">Train / Bus Station Transfer</option>
-                        </select>
+                        </Dropdown>
                       </div>
                       <div>
                         <label className={labelClass}>Guest Name</label>
@@ -7117,7 +7118,7 @@ export function TransportationManagementView() {
                               {m.nextServiceDate ? formatShortDate(m.nextServiceDate) : '—'}
                             </td>
                             <td className="py-2.5 px-3 text-right">
-                              <select
+                              <Dropdown
                                 aria-label={`Maintenance status ${m.id}`}
                                 disabled={!canWrite}
                                 value={m.status}
@@ -7142,7 +7143,7 @@ export function TransportationManagementView() {
                                     {st}
                                   </option>
                                 ))}
-                              </select>
+                              </Dropdown>
                             </td>
                           </tr>
                         ))
@@ -7202,7 +7203,7 @@ export function TransportationManagementView() {
                       </div>
                       <div>
                         <label className={labelClass}>Status</label>
-                        <select
+                        <Dropdown
                           value={maintStatus}
                           onChange={(e) =>
                             setMaintStatus(e.target.value as VehicleMaintenanceRecord['status'])
@@ -7212,7 +7213,7 @@ export function TransportationManagementView() {
                           <option value="Completed">Completed</option>
                           <option value="In Progress">In Progress (Marks Maintenance)</option>
                           <option value="Scheduled">Scheduled</option>
-                        </select>
+                        </Dropdown>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">

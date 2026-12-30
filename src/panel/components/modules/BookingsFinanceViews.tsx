@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Dropdown } from '@/components/ui/dropdown';
 import {
   AlertTriangle,
   Ban,
@@ -143,9 +144,7 @@ function enabledMethods(ws: Ws): Method[] {
   return out.length ? out : PAYMENT_METHODS;
 }
 
-function MethodOptions({ current }: { current?: Method }) {
-  const { ws } = useAdminStore();
-  const opts = enabledMethods(ws);
+function methodOptions(ws: Ws, current?: Method) {  const opts = enabledMethods(ws);
   const shown = current && !opts.includes(current) ? [...opts, current] : opts;
   return (
     <>
@@ -158,7 +157,7 @@ function MethodOptions({ current }: { current?: Method }) {
   );
 }
 
-function MissingOption({ value, rows }: { value: string; rows: { id: string }[] }) {
+function missingOption(value: string, rows: { id: string }[]) {
   if (!value || rows.some((r) => r.id === value)) return null;
   return <option value={value}>{shortId(value)} (unavailable)</option>;
 }
@@ -307,7 +306,7 @@ function RefundForm({
         {target ? ` · Up to ${formatCurrency(cap, currency)} refundable` : ''}
       </span>
       {!fixed && (
-        <select
+        <Dropdown
           value={bookingId}
           required
           aria-label="Booking"
@@ -325,7 +324,7 @@ function RefundForm({
               {joinDots(bookingRef(ws, b.id), b.customerName, b.itemName)}
             </option>
           ))}
-        </select>
+        </Dropdown>
       )}
       <div className={`grid grid-cols-1 ${fixed ? 'sm:grid-cols-4' : 'sm:grid-cols-2'} gap-2.5`}>
         <input
@@ -341,14 +340,14 @@ function RefundForm({
           required
           className={inputClass}
         />
-        <select
+        <Dropdown
           value={method}
           aria-label="Refund method"
           onChange={(e) => setMethod(e.target.value as Method)}
           className={inputClass}
         >
-          <MethodOptions current={method} />
-        </select>
+          {methodOptions(ws, method)}
+        </Dropdown>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -1216,7 +1215,7 @@ export function BookingManagementView() {
                 },
               ]}
             />
-            <select
+            <Dropdown
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value as 'ALL' | Booking['serviceType'])}
               aria-label="Filter by service type"
@@ -1226,7 +1225,7 @@ export function BookingManagementView() {
               <option value="Homestay">Homestay Bookings</option>
               <option value="Trip Package">Trip Bookings</option>
               <option value="Combined">Combined Bookings</option>
-            </select>
+            </Dropdown>
           </div>
         }
       />
@@ -1429,7 +1428,7 @@ export function BookingManagementView() {
             {formMode === 'create' ? (
               <div>
                 <label className={labelClass}>Customer Account</label>
-                <select
+                <Dropdown
                   value={customerId}
                   onChange={(e) => {
                     setCustomerId(e.target.value);
@@ -1443,7 +1442,7 @@ export function BookingManagementView() {
                       {c.fullName} ({c.email})
                     </option>
                   ))}
-                </select>
+                </Dropdown>
               </div>
             ) : (
               <div>
@@ -1460,7 +1459,7 @@ export function BookingManagementView() {
             )}
             <div>
               <label className={labelClass}>Service Type</label>
-              <select
+              <Dropdown
                 value={serviceType}
                 onChange={(e) => {
                   const type = e.target.value as Booking['serviceType'];
@@ -1475,7 +1474,7 @@ export function BookingManagementView() {
                 <option value="Trip Package">Trip Package</option>
                 <option value="Homestay">Homestay</option>
                 <option value="Combined">Combined (Homestay + Trip)</option>
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -1483,7 +1482,7 @@ export function BookingManagementView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
               <div>
                 <label className={labelClass}>{serviceType === 'Combined' ? 'Combined Package' : 'Trip Package'}</label>
-                <select
+                <Dropdown
                   value={itemId}
                   required={!editing || !!editing.itemId}
                   onChange={(e) => changeService(e.target.value)}
@@ -1497,11 +1496,11 @@ export function BookingManagementView() {
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </Dropdown>
               </div>
               <div>
                 <label className={labelClass}>Departure Schedule</label>
-                <select
+                <Dropdown
                   value={scheduleId}
                   onChange={(e) => {
                     setScheduleId(e.target.value);
@@ -1521,7 +1520,7 @@ export function BookingManagementView() {
                       {scheduleLabel(s)} ({Math.max(0, s.totalSeats - s.bookedSeats)} seats left)
                     </option>
                   ))}
-                </select>
+                </Dropdown>
               </div>
             </div>
           )}
@@ -1531,7 +1530,7 @@ export function BookingManagementView() {
               <div>
                 <label className={labelClass}>{isStay ? 'Homestay Property' : 'Included Homestay'}</label>
                 {isStay ? (
-                  <select
+                  <Dropdown
                     value={itemId}
                     required={!editing || !!editing.itemId}
                     onChange={(e) => changeService(e.target.value)}
@@ -1545,7 +1544,7 @@ export function BookingManagementView() {
                         {o.label}
                       </option>
                     ))}
-                  </select>
+                  </Dropdown>
                 ) : (
                   <input
                     disabled
@@ -1556,19 +1555,19 @@ export function BookingManagementView() {
               </div>
               <div>
                 <label className={labelClass}>Room Selection</label>
-                <select
+                <Dropdown
                   value={roomId}
                   onChange={(e) => setRoomId(e.target.value)}
                   className={inputClass}
                 >
                   <option value="">No specific room</option>
-                  <MissingOption value={roomId} rows={roomsForSelectedHomestay} />
+                  {missingOption(roomId, roomsForSelectedHomestay)}
                   {roomsForSelectedHomestay.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.roomCode} · {r.roomType} ({formatCurrency(r.pricePerNight, currency)}/nt)
                     </option>
                   ))}
-                </select>
+                </Dropdown>
               </div>
             </div>
           )}
@@ -1645,60 +1644,60 @@ export function BookingManagementView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Assigned Guide</label>
-              <select
+              <Dropdown
                 value={guideId}
                 onChange={(e) => setGuideId(e.target.value)}
                 className={inputClass}
               >
                 <option value="">Unassigned</option>
-                <MissingOption value={guideId} rows={state.tourGuides} />
+                {missingOption(guideId, state.tourGuides)}
                 {state.tourGuides.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.fullName} ({g.status})
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Assigned Vehicle</label>
-              <select
+              <Dropdown
                 value={transportId}
                 onChange={(e) => setTransportId(e.target.value)}
                 className={inputClass}
               >
                 <option value="">Unassigned</option>
-                <MissingOption value={transportId} rows={state.transportation} />
+                {missingOption(transportId, state.transportation)}
                 {state.transportation.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.vehicleName} ({t.capacity} seats)
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             {formMode === 'create' && (
               <div>
                 <label className={labelClass}>Booking Status</label>
-                <select
+                <Dropdown
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as Booking['status'])}
                   className={inputClass}
                 >
                   <option value="Pending">Pending</option>
                   <option value="Confirmed">Confirmed</option>
-                </select>
+                </Dropdown>
               </div>
             )}
             {formMode === 'create' && ws.can('finance') && (
               <div>
                 <label className={labelClass}>Payment Status</label>
-                <select
+                <Dropdown
                   value={paymentStatus}
                   onChange={(e) => setPaymentStatus(e.target.value as Booking['paymentStatus'])}
                   className={inputClass}
                 >
                   <option value="Pending">Pending</option>
                   <option value="Paid">{MANUAL_PAYMENTS ? 'Paid (records a cash payment)' : 'Paid (records a Stripe payment)'}</option>
-                </select>
+                </Dropdown>
               </div>
             )}
             {formMode === 'edit' && (
@@ -2247,14 +2246,14 @@ export function BookingManagementView() {
                         required
                         className={`${inputClass} sm:col-span-2`}
                       />
-                      <select
+                      <Dropdown
                         value={pAgeGroup}
                         onChange={(e) => setPAgeGroup(e.target.value as 'Adult' | 'Child')}
                         className={inputClass}
                       >
                         <option value="Adult">Adult</option>
                         <option value="Child">Child</option>
-                      </select>
+                      </Dropdown>
                       <input
                         value={pIdNumber}
                         onChange={(e) => setPIdNumber(e.target.value)}
@@ -2305,20 +2304,20 @@ export function BookingManagementView() {
                     </div>
                     <div>
                       <label className={labelClass}>Assigned Room</label>
-                      <select
+                      <Dropdown
                         value={assignRoomId}
                         onChange={(e) => setAssignRoomId(e.target.value)}
                         disabled={!canWrite}
                         className={inputClass}
                       >
                         <option value="">No Room Assigned</option>
-                        <MissingOption value={assignRoomId} rows={roomsForAssign} />
+                        {missingOption(assignRoomId, roomsForAssign)}
                         {roomsForAssign.map((r) => (
                           <option key={r.id} value={r.id}>
                             {r.roomCode} · {r.roomType} ({r.status})
                           </option>
                         ))}
-                      </select>
+                      </Dropdown>
                     </div>
                   </div>
                 )}
@@ -2333,7 +2332,7 @@ export function BookingManagementView() {
                     </div>
                     <div>
                       <label className={labelClass}>Linked Trip Schedule</label>
-                      <select
+                      <Dropdown
                         value={assignScheduleId}
                         onChange={(e) => {
                           setAssignScheduleId(e.target.value);
@@ -2352,7 +2351,7 @@ export function BookingManagementView() {
                             {scheduleLabel(s)} ({s.status} · {Math.max(0, s.totalSeats - s.bookedSeats)} seats left)
                           </option>
                         ))}
-                      </select>
+                      </Dropdown>
                       {movedSchedule && (
                         <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
                           Saving moves this booking to {formatShortDate(movedSchedule.departureDate)} –{' '}
@@ -2366,37 +2365,37 @@ export function BookingManagementView() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className={labelClass}>Assigned Tour Guide</label>
-                    <select
+                    <Dropdown
                       value={assignGuideId}
                       onChange={(e) => setAssignGuideId(e.target.value)}
                       disabled={!canWrite}
                       className={inputClass}
                     >
                       <option value="">Unassigned</option>
-                      <MissingOption value={assignGuideId} rows={state.tourGuides} />
+                      {missingOption(assignGuideId, state.tourGuides)}
                       {state.tourGuides.map((g) => (
                         <option key={g.id} value={g.id}>
                           {joinDots(g.fullName, g.regionSpecialty)} ({g.status})
                         </option>
                       ))}
-                    </select>
+                    </Dropdown>
                   </div>
                   <div>
                     <label className={labelClass}>Assigned Transportation Vehicle</label>
-                    <select
+                    <Dropdown
                       value={assignTransportId}
                       onChange={(e) => setAssignTransportId(e.target.value)}
                       disabled={!canWrite}
                       className={inputClass}
                     >
                       <option value="">Unassigned</option>
-                      <MissingOption value={assignTransportId} rows={state.transportation} />
+                      {missingOption(assignTransportId, state.transportation)}
                       {state.transportation.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.vehicleName} ({joinDots(t.plateNumber, `${t.capacity} seats`, t.status)})
                         </option>
                       ))}
-                    </select>
+                    </Dropdown>
                   </div>
                 </div>
 
@@ -2457,7 +2456,7 @@ export function BookingManagementView() {
                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <div>
                           <label className={labelClass}>Requested By</label>
-                          <select
+                          <Dropdown
                             value={cancelRequestedBy}
                             onChange={(e) =>
                               setCancelRequestedBy(e.target.value as 'Customer' | 'Admin')
@@ -2466,7 +2465,7 @@ export function BookingManagementView() {
                           >
                             <option value="Customer">Customer Request</option>
                             <option value="Admin">Admin / Operator</option>
-                          </select>
+                          </Dropdown>
                         </div>
                         <div>
                           <label className={labelClass}>Cancellation Fee (USD)</label>
@@ -2502,7 +2501,7 @@ export function BookingManagementView() {
                         </div>
                         <div>
                           <label className={labelClass}>Refund Method</label>
-                          <select
+                          <Dropdown
                             value={cancelRefundMethod}
                             onChange={(e) =>
                               setCancelRefundMethod(e.target.value as PaymentTransaction['method'])
@@ -2510,8 +2509,8 @@ export function BookingManagementView() {
                             disabled={detailRefundable <= 0}
                             className={inputClass}
                           >
-                            <MethodOptions current={cancelRefundMethod} />
-                          </select>
+                            {methodOptions(ws, cancelRefundMethod)}
+                          </Dropdown>
                         </div>
                       </div>
                       <div className="flex flex-col sm:flex-row gap-2">
@@ -2694,7 +2693,7 @@ export function BookingManagementView() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className={labelClass}>Channel</label>
-                      <select
+                      <Dropdown
                         value={noticeChannel}
                         onChange={(e) =>
                           setNoticeChannel(e.target.value as BookingNotificationEntry['channel'])
@@ -2703,7 +2702,7 @@ export function BookingManagementView() {
                       >
                         <option value="Email">Email</option>
                         <option value="In-App Notice">In-App Notice</option>
-                      </select>
+                      </Dropdown>
                       {noticeChannel === 'In-App Notice' && !detailBooking.customerId && (
                         <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
                           This guest has no website account.
@@ -3592,7 +3591,7 @@ export function PaymentFinanceView() {
 
             <div className="flex items-center gap-2">
               <label className="text-xs font-medium text-slate-500 whitespace-nowrap">Method:</label>
-              <select
+              <Dropdown
                 value={methodFilter}
                 onChange={(e) =>
                   setMethodFilter(e.target.value as 'ALL' | PaymentTransaction['method'])
@@ -3605,7 +3604,7 @@ export function PaymentFinanceView() {
                     {m}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
 
@@ -4500,7 +4499,7 @@ export function PaymentFinanceView() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className={labelClass}>Display Currency</label>
-                  <select
+                  <Dropdown
                     disabled={!canSettings}
                     value={currencyDraft}
                     onChange={(e) => setCurrencyDraft(e.target.value as Cur)}
@@ -4509,7 +4508,7 @@ export function PaymentFinanceView() {
                     <option value="USD">USD ($)</option>
                     <option value="VND">VND (₫)</option>
                     <option value="MMK">MMK (K)</option>
-                  </select>
+                  </Dropdown>
                 </div>
                 <div>
                   <label className={labelClass}>Tax Rate (%)</label>
@@ -4815,15 +4814,15 @@ export function PaymentFinanceView() {
               </div>
               <div>
                 <label className={labelClass}>Payment Method</label>
-                <select
+                <Dropdown
                   value={installmentMethod}
                   onChange={(e) =>
                     setInstallmentMethod(e.target.value as PaymentTransaction['method'])
                   }
                   className={inputClass}
                 >
-                  <MethodOptions current={installmentMethod} />
-                </select>
+                  {methodOptions(ws, installmentMethod)}
+                </Dropdown>
               </div>
             </div>
 
@@ -4942,7 +4941,7 @@ export function PaymentFinanceView() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Payout Category</label>
-              <select
+              <Dropdown
                 value={payoutCategory}
                 onChange={(e) =>
                   handlePayoutCategorySelect(
@@ -4955,11 +4954,11 @@ export function PaymentFinanceView() {
                 <option value="Tour Operator">Tour Operator Payout</option>
                 <option value="Guide">Guide Payment</option>
                 <option value="Driver">Driver Payment</option>
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Recipient</label>
-              <select
+              <Dropdown
                 value={payoutRecipientId}
                 required
                 onChange={(e) => handlePayeeSelect(e.target.value)}
@@ -4971,7 +4970,7 @@ export function PaymentFinanceView() {
                     {p.label}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           </div>
           {payees.length === 0 && (
@@ -5043,13 +5042,13 @@ export function PaymentFinanceView() {
             {MANUAL_PAYMENTS && (
               <div>
                 <label className={labelClass}>Payout Method</label>
-                <select
+                <Dropdown
                   value={payoutMethod}
                   onChange={(e) => setPayoutMethod(e.target.value as PaymentTransaction['method'])}
                   className={inputClass}
                 >
-                  <MethodOptions current={payoutMethod} />
-                </select>
+                  {methodOptions(ws, payoutMethod)}
+                </Dropdown>
               </div>
             )}
             <div>
@@ -5106,7 +5105,7 @@ export function PaymentFinanceView() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Category</label>
-              <select
+              <Dropdown
                 value={expenseCategory}
                 onChange={(e) =>
                   setExpenseCategory(e.target.value as OperationalExpense['category'])
@@ -5118,7 +5117,7 @@ export function PaymentFinanceView() {
                     {c}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Vendor / Payee (Optional)</label>
@@ -5158,15 +5157,15 @@ export function PaymentFinanceView() {
             {MANUAL_PAYMENTS && (
               <div>
                 <label className={labelClass}>Method</label>
-                <select
+                <Dropdown
                   value={expenseMethod}
                   onChange={(e) =>
                     setExpenseMethod(e.target.value as PaymentTransaction['method'])
                   }
                   className={inputClass}
                 >
-                  <MethodOptions current={expenseMethod} />
-                </select>
+                  {methodOptions(ws, expenseMethod)}
+                </Dropdown>
               </div>
             )}
           </div>
@@ -5225,7 +5224,7 @@ export function PaymentFinanceView() {
         <form onSubmit={handleSubmitAdjustment} className="space-y-4">
           <div>
             <label className={labelClass}>Booking</label>
-            <select
+            <Dropdown
               required
               value={adjBookingId}
               onChange={(e) => setAdjBookingId(e.target.value)}
@@ -5237,12 +5236,12 @@ export function PaymentFinanceView() {
                   {joinDots(ref(b.id), b.customerName, b.itemName, `${formatCurrency(b.paidAmount ?? 0, currency)} paid`)}
                 </option>
               ))}
-            </select>
+            </Dropdown>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Adjustment Type</label>
-              <select
+              <Dropdown
                 value={adjType}
                 onChange={(e) => setAdjType(e.target.value as FinancialAdjustment['type'])}
                 className={inputClass}
@@ -5252,7 +5251,7 @@ export function PaymentFinanceView() {
                     {t}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <label className={labelClass}>Amount (USD)</label>

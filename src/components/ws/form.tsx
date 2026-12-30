@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { ComboInput, Dropdown } from "@/components/ui/dropdown";
 import { ArrowLeft, ArrowRight, ExternalLink, FileText, ImagePlus, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { errText, fetchPrivateFile, fmtDate, label, list, num, toDisplay, uploadFile, type Doc, type FileRef } from "@/lib/ws/core";
 import { useWs } from "./context";
@@ -294,16 +295,16 @@ export function Fields({ fields, values, onChange, module, prefix = "f", cols = 
             const o = optionsOf(f, values);
             const known = o.some((x) => optVal(x) === v);
             input = (
-              <select {...common} value={v ?? ""} onChange={(e) => set(e.target.value)}>
+              <Dropdown {...common} value={v ?? ""} onChange={(e) => set(e.target.value)}>
                 {!req || !v ? <option value="">{f.placeholder ?? (req ? "Select…" : "None")}</option> : null}
                 {v && !known ? <option value={v}>{v}</option> : null}
                 {o.map((x) => <option key={optVal(x)} value={optVal(x)}>{optLabel(x)}</option>)}
-              </select>
+              </Dropdown>
             );
             break;
           }
           case "combo":
-            input = (<><input {...common} list={id + "-l"} value={v ?? ""} onChange={(e) => set(e.target.value)} /><datalist id={id + "-l"}>{optionsOf(f, values).map((x) => <option key={optVal(x)} value={optVal(x)} />)}</datalist></>);
+            input = (<><ComboInput {...common} list={id + "-l"} value={v ?? ""} onChange={(e) => set(e.target.value)} /><datalist id={id + "-l"}>{optionsOf(f, values).map((x) => <option key={optVal(x)} value={optVal(x)} />)}</datalist></>);
             break;
           case "multi": {
             const sel = list<string>(v);
